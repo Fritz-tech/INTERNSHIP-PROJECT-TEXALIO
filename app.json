@@ -8,9 +8,11 @@
     "scheme": "telegram",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.textlio.app",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.textlio.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -28,9 +30,51 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#F5F3FF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#12111D",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
+        }
+      ],
+      "stream-chat-expo",
+      "expo-font",
+      "expo-video",
+      "expo-audio",
+      "expo-secure-store",
+      "expo-dev-client",
+      [
+        "@stream-io/video-react-native-sdk",
+        {
+          "enableScreenshare": true,
+          "androidKeepCallAlive": true
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Allow Textlio to access your camera for video calls.",
+          "microphonePermission": "Allow Textlio to access your microphone for voice and video calls."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24
+          }
+        }
+      ],
+      "expo-asset",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Textlio to record circular video notes and capture photos.",
+          "microphonePermission": "Allow Textlio to record audio with video notes.",
+          "recordAudioAndroid": true
         }
       ]
     ],
