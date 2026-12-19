@@ -8,7 +8,7 @@ import {
   Video,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   StatusBar,
@@ -118,6 +118,7 @@ const PAGES: IntroPage[] = [
 ];
 
 const SPLASH_MS = 1600;
+const PAGE_BGS = PAGES.map((p) => p.bg);
 
 function Illustration({ page, size }: { page: IntroPage; size: number }) {
   const Icon = page.icon;
@@ -183,12 +184,10 @@ export default function OnboardingScreen() {
     scrollX.value = e.contentOffset.x;
   });
 
+  // Plain arrays built on the JS thread; the worklet below may only read them.
+  const inputRange = useMemo(() => PAGES.map((_, i) => i * width), [width]);
   const bgStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      scrollX.value,
-      PAGES.map((_, i) => i * width),
-      PAGES.map((p) => p.bg)
-    ),
+    backgroundColor: interpolateColor(scrollX.value, inputRange, PAGE_BGS),
   }));
 
   const page = PAGES[index];
