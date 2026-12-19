@@ -111,10 +111,52 @@ export function resolveBackendBaseUrl(): string {
     : `http://localhost:${DEFAULT_BACKEND_PORT}`;
 }
 
+/**
+ * Web sessions use a signed bearer token instead of cookies: the web app and
+ * the backend are on different sites, and browsers (Safari above all) do not
+ * send cross-site auth cookies. Native keeps the Expo cookie flow.
+ */
+const WEB_AUTH_TOKEN_KEY = 'textlio.authToken';
+
+export function getWebAuthToken(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(WEB_AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setWebAuthToken(token: string | null): void {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  try {
+    if (token) window.localStorage.setItem(WEB_AUTH_TOKEN_KEY, token);
+    else window.localStorage.removeItem(WEB_AUTH_TOKEN_KEY);
+  } catch {
+    // Storage unavailable (private mode); the session lasts for this page only.
+  }
+}
+
+const webAuthFetchOptions =
+  Platform.OS === 'web'
+    ? {
+        auth: {
+          type: 'Bearer' as const,
+          token: () => getWebAuthToken() ?? undefined,
+        },
+        onSuccess: (context: { response: Response; request: { url: string | URL } }) => {
+          const token = context.response.headers.get('set-auth-token');
+          if (token) setWebAuthToken(token);
+          if (String(context.request.url).includes('/sign-out')) setWebAuthToken(null);
+        },
+      }
+    : {};
+
 export const authClient = createAuthClient({
   baseURL: resolveBackendBaseUrl(),
   fetchOptions: {
     timeout: AUTH_REQUEST_TIMEOUT_MS,
+    ...webAuthFetchOptions,
   },
   plugins: [
     expoClient({

@@ -77,6 +77,33 @@ function StatusVideoStage({
   );
 }
 
+function StatusImageStage({ uri }: { uri: string }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+
+  return (
+    <View style={styles.stageMedia}>
+      <Image
+        source={{ uri }}
+        style={styles.fullMedia}
+        contentFit="contain"
+        cachePolicy="memory-disk"
+        transition={150}
+        onLoad={() => setState('ready')}
+        onError={() => setState('error')}
+      />
+      {state === 'loading' ? (
+        <View style={styles.spinnerOverlay} pointerEvents="none">
+          <ActivityIndicator size="large" color="#FFFFFF" />
+        </View>
+      ) : state === 'error' ? (
+        <View style={styles.spinnerOverlay} pointerEvents="none">
+          <Text style={styles.videoErrorText}>Could not load this photo</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function StatusMusicPlayback({
   musicUrl,
   muted,
@@ -260,11 +287,7 @@ function StatusViewerBody({
             muted={muted || Boolean(current.musicUrl)}
           />
         ) : current.mediaUrl ? (
-          <Image
-            source={{ uri: current.mediaUrl }}
-            style={styles.fullMedia}
-            contentFit="contain"
-          />
+          <StatusImageStage key={current.id} uri={current.mediaUrl} />
         ) : null}
 
         {/* LEFT / RIGHT TAP ZONES */}

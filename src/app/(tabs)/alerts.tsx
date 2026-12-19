@@ -212,6 +212,7 @@ export default function AlertsScreen() {
 
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [statuses, setStatuses] = useState<UserStatusItem[]>([]);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [viewerGroup, setViewerGroup] = useState<UserStatusGroup | null>(null);
   const [musicOpen, setMusicOpen] = useState(false);
@@ -231,8 +232,14 @@ export default function AlertsScreen() {
     try {
       const list = await fetchActiveStatuses();
       setStatuses(list);
-    } catch {
-      // Keep previous statuses when temporarily offline.
+      setStatusError(null);
+    } catch (err) {
+      // Keep previous statuses when temporarily offline, but say so.
+      setStatusError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not load status updates'
+      );
     }
   }, []);
 
@@ -504,10 +511,33 @@ export default function AlertsScreen() {
               <View
                 style={[
                   styles.statusRing,
-                  { borderColor: colors.online },
+                  { borderColor: group.isMine ? colors.accent : colors.online },
                 ]}
               >
-                {group.userImage ? (
+                {group.items[0]?.mediaType === 'image' && group.items[0].mediaUrl ? (
+                  <Image
+                    source={{ uri: group.items[0].mediaUrl }}
+                    recyclingKey={group.items[0].id}
+                    style={styles.statusAvatar}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    transition={150}
+                  />
+                ) : group.items[0]?.mediaType === 'text' ? (
+                  <View
+                    style={[
+                      styles.statusAvatarFallback,
+                      { backgroundColor: group.items[0].bgColor || '#5B4EF5' },
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={2}
+                      style={[styles.statusTextPreview, { fontFamily: fonts.bold }]}
+                    >
+                      {group.items[0].textContent || 'Aa'}
+                    </Text>
+                  </View>
+                ) : group.userImage ? (
                   <Image
                     source={{ uri: group.userImage }}
                     recyclingKey={group.userId}
@@ -528,7 +558,7 @@ export default function AlertsScreen() {
                         { color: colors.text, fontFamily: fonts.bold },
                       ]}
                     >
-                      {(group.userName[0] || 'S').toUpperCase()}
+                      {((group.userName || 'S')[0] || 'S').toUpperCase()}
                     </Text>
                   </View>
                 )}
@@ -546,6 +576,24 @@ export default function AlertsScreen() {
             </ScalePressable>
           )}
         />
+        {statusError && statusGroups.length === 0 ? (
+          <ScalePressable
+            onPress={() => {
+              void loadStatuses();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading status updates"
+            style={styles.statusErrorRow}
+          >
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={[styles.statusErrorText, { color: colors.muted, fontFamily: fonts.medium }]}
+              numberOfLines={2}
+            >
+              {"Couldn't load statuses. Tap to retry."}
+            </Text>
+          </ScalePressable>
+        ) : null}
       </GlassSurface>
 
       {/* RECENT ALERTS HEADER */}
@@ -764,7 +812,9 @@ export default function AlertsScreen() {
         visible={composerOpen}
         onClose={() => setComposerOpen(false)}
         onPublished={(created) => {
-          setStatuses((prev) => [created, ...prev]);
+          setStatuses((prev) => [created, ...prev.filter((s) => s.id !== created.id)]);
+          // Confirm with the server copy so the rail shows what others see.
+          void loadStatuses();
         }}
       />
 
@@ -890,6 +940,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   statusInitial: { fontSize: 18 },
+  statusTextPreview: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    lineHeight: 12,
+    textAlign: 'center',
+    paddingHorizontal: 4,
+  },
+  statusErrorRow: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
+  statusErrorText: { fontSize: 13 },
   statusName: {
     fontSize: 12,
     textAlign: 'center',

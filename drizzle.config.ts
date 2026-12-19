@@ -1,7 +1,8 @@
 import dotenv from 'dotenv';
 import { defineConfig } from 'drizzle-kit';
 
-dotenv.config({ path: '.env' });
+dotenv.config({ path: 'server/.env', quiet: true });
+dotenv.config({ path: '.env', quiet: true });
 
 // Prefer a direct (unpooled) connection for future migrations when configured,
 // falling back to the primary DATABASE_URL.
@@ -10,7 +11,7 @@ const databaseUrl =
 
 if (!databaseUrl) {
   throw new Error(
-    'Missing database connection string: set DATABASE_URL (or DATABASE_URL_DIRECT) in the root .env file.'
+    'Missing database connection string: set DATABASE_URL (or DATABASE_URL_DIRECT) in server/.env.'
   );
 }
 

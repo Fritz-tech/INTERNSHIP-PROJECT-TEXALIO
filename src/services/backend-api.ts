@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { authClient, resolveBackendBaseUrl } from './auth-client';
+import { authClient, getWebAuthToken, resolveBackendBaseUrl } from './auth-client';
 
 export interface StreamTokenUser {
   id: string;
@@ -48,7 +48,7 @@ export function resolveBackendAssetUrl(rawUrl?: string | null): string | null {
 
 /**
  * Issues an authenticated JSON request to the Textlio backend using the current
- * Better Auth session cookie on native or credentials on web.
+ * Better Auth session cookie on native or the signed bearer token on web.
  */
 export async function fetchAuthenticatedBackend<T extends { error?: unknown }>(
   path: string,
@@ -68,6 +68,11 @@ export async function fetchAuthenticatedBackend<T extends { error?: unknown }>(
     if (cookie) {
       headers.cookie = cookie;
     }
+  } else {
+    const token = getWebAuthToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   const controller = new AbortController();
@@ -82,7 +87,6 @@ export async function fetchAuthenticatedBackend<T extends { error?: unknown }>(
       headers,
       ...(options?.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
       signal: controller.signal,
-      ...(Platform.OS === 'web' ? { credentials: 'include' as const } : {}),
     });
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
@@ -155,7 +159,8 @@ export async function uploadBinaryMedia(params: {
     xhr.open('POST', `${baseUrl}/uploads/media`);
     xhr.timeout = 120_000;
     if (Platform.OS === 'web') {
-      xhr.withCredentials = true;
+      const token = getWebAuthToken();
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     } else if (cookie) {
       xhr.setRequestHeader('cookie', cookie);
     }

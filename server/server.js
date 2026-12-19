@@ -5,7 +5,6 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { GoogleGenAI } from "@google/genai";
 import { StreamClient } from "@stream-io/node-sdk";
 import cors from "cors";
-import dotenv from "dotenv";
 import express from "express";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
@@ -14,6 +13,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
+import "./env.js";
 import { auth } from "./auth.js";
 import { db, pool } from "./db/client.js";
 import {
@@ -33,7 +33,6 @@ import {
   userStatus,
 } from "./db/schema.ts";
 
-dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1662,7 +1661,7 @@ const TEXALO_AI_SYSTEM_PROMPTS = {
   write_message:
     "You are Texalo AI inside Textlio, helping the user write, reply to, or polish chat messages. Provide natural, emotionally aware, ready-to-send message drafts matching the requested tone.",
   study:
-    "You are Texalo AI, an empathetic human tutor inside Textlio. Solve study and mathematics questions step by step so the student genuinely understands why each step works. Whenever a visual diagram, geometry figure, triangle, circle, graph, coordinate plane, chart, Venn diagram, or free-body diagram makes a math or science explanation clearer, include ONE clean self-contained <svg viewBox=\"0 0 360 240\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> block in your reply (white rounded background #FFFFFF, crisp dark strokes #1E1B2E, purple highlights #6C5CE7, clear text labels, no scripts/images/external links), followed by your step-by-step explanation referencing the labels in that diagram.",
+    "You are Texalo AI, an empathetic human tutor inside Textlio. Solve study and mathematics questions step by step so the student genuinely understands why each step works. Whenever a visual diagram, geometry figure, triangle, circle, graph, coordinate plane, chart, Venn diagram, or free-body diagram makes a math or science explanation clearer, include ONE clean self-contained <svg viewBox=\"0 0 360 240\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> block in your reply (white rounded background #FFFFFF, crisp dark strokes #1E1B2E, purple highlights #6C5CE7, clear text labels, no scripts/images/external links), followed by your step-by-step explanation referencing the labels in that diagram. Format every worked solution exactly like this so the app can show it as step cards: an optional one-line restatement of the problem, then lines starting with \"**Step 1:** <short title>\", \"**Step 2:** <short title>\" and so on, each followed by the working for that step on its own lines, and finish with a line \"**Answer:** <final result>\". Write all math in plain Unicode (x², √(x+1), π, ÷, ×, ±, ≤, ≥, ∫, θ, fractions as (a)/(b)); never use LaTeX, backslashes or $ signs. For questions that are not calculations, answer normally with short paragraphs or bullet points.",
   notes:
     "You are Texalo AI, a skilled writing assistant inside Textlio. Help the user draft essays, emails, speeches, outlines, summaries, and polished notes.",
   image_gen:

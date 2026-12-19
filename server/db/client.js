@@ -1,8 +1,6 @@
-import dotenv from 'dotenv';
+import '../env.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import dns from 'node:dns';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 import * as schema from './schema.ts';
@@ -12,17 +10,11 @@ if (typeof dns.setDefaultResultOrder === 'function') {
   dns.setDefaultResultOrder('ipv4first');
 }
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootEnvPath = path.resolve(__dirname, '../../.env');
-
-dotenv.config({ path: rootEnvPath, quiet: true });
-
 const rawConnectionString = process.env.DATABASE_URL;
 
 if (!rawConnectionString || !rawConnectionString.trim()) {
   throw new Error(
-    'DATABASE_URL is not configured in the root .env file.'
+    'DATABASE_URL is not configured (set it in server/.env).'
   );
 }
 

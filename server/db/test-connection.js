@@ -1,15 +1,9 @@
-import dotenv from 'dotenv';
+import '../env.js';
 import { sql } from 'drizzle-orm';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { db, pool } from './client.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootEnvPath = path.resolve(__dirname, '../../.env');
 
-dotenv.config({ path: rootEnvPath, quiet: true });
 
 function getSafeErrorExplanation(error) {
   const code =

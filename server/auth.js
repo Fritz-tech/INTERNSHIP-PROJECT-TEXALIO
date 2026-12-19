@@ -1,18 +1,12 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
-import dotenv from 'dotenv';
+import { bearer } from 'better-auth/plugins';
 import os from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
+import './env.js';
 import { db } from './db/client.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootEnvPath = path.resolve(__dirname, '../.env');
-
-dotenv.config({ path: rootEnvPath, quiet: true });
 
 const requiredEnvVars = [
   'DATABASE_URL',
@@ -143,7 +137,15 @@ export const auth = betterAuth({
   trustedOrigins: [
     'telegram://',
     'telegram://*',
+    // Hosted web app origins, comma-separated, e.g.
+    // WEB_APP_ORIGINS=https://textlio.expo.app,https://textlio--*.expo.app
+    ...(process.env.WEB_APP_ORIGINS || '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
     ...(isProduction ? [] : getDevTrustedLanOrigins()),
   ],
-  plugins: [expo()],
+  // bearer: the hosted web app authenticates with a signed session token in
+  // the Authorization header, since browsers block cross-site auth cookies.
+  plugins: [expo(), bearer({ requireSignature: true })],
 });
