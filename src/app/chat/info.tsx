@@ -3,13 +3,15 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import {
   Archive,
-  AtSign,
   Bell,
   BellOff,
-  CalendarClock,
   ChevronLeft,
+  ChevronRight,
+  FileText,
   Image as ImageIcon,
+  Link2,
   MessageSquare,
+  Mic,
   Phone,
   ShieldBan,
   Video,
@@ -19,6 +21,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -32,11 +35,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Channel } from 'stream-chat';
 
-import { ElegantBackdrop, GlassSurface } from '@/components/GlassUI';
+import { ElegantBackdrop } from '@/components/GlassUI';
 import { ConnectionErrorState } from '@/components/LoadingStates';
+import { ScalePressable } from '@/components/ScalePressable';
 import { useCallCoordinator } from '@/features/calls/CallContext';
 import { fetchChannelReminders } from '@/features/chat/remindersService';
 import { useChannelPeerPresence } from '@/features/chat/useChannelPeerPresence';
+import { SoundAndSmsModal } from '@/features/notifications/SoundAndSmsModal';
+import { resolveSoundLabel, useSoundPreferences } from '@/features/notifications/soundPreferences';
 import { formatJoinedDate } from '@/features/profile/types';
 import {
   archiveChat,
@@ -58,6 +64,7 @@ import {
   getChatClient,
   openDirectChannel,
 } from '@/services/stream-chat';
+import { getAvatarColors, getInitials } from '@/theme/avatarTints';
 import { useTheme } from '@/theme/useTheme';
 import { fonts as tf } from '@/theme/tokens';
 
@@ -66,6 +73,47 @@ interface SharedMediaItem {
   kind: 'image' | 'video';
   uri: string;
   thumbUri: string;
+}
+
+interface SharedFileItem {
+  id: string;
+  title: string;
+  url: string;
+}
+
+interface SharedVoiceItem {
+  id: string;
+  url: string;
+  durationLabel: string;
+}
+
+interface SharedLinkItem {
+  id: string;
+  title: string;
+  host: string;
+  url: string;
+}
+
+type MediaTab = 'media' | 'files' | 'voice' | 'links';
+
+const MEDIA_TABS: { key: MediaTab; label: string }[] = [
+  { key: 'media', label: 'Media' },
+  { key: 'files', label: 'Files' },
+  { key: 'voice', label: 'Voice' },
+  { key: 'links', label: 'Links' },
+];
+
+const URL_RE = /https?:\/\/[^\s<>"')]+/gi;
+
+function hostOf(url: string): string {
+  const m = /^https?:\/\/([^/?#]+)/i.exec(url);
+  return m ? m[1].replace(/^www\./, '') : url;
+}
+
+function formatSeconds(total: unknown): string {
+  const n = typeof total === 'number' && Number.isFinite(total) ? Math.round(total) : 0;
+  if (n <= 0) return '';
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 }
 
 function SharedVideoPreview({ uri }: { uri: string }) {
@@ -86,7 +134,8 @@ function SharedVideoPreview({ uri }: { uri: string }) {
 
 export default function ChatInfoScreen() {
   const router = useRouter();
-  const { isDark, isGlassTheme, colors, glass, TOUCH } = useTheme();
+  const { isDark, isGlassTheme, colors, glass, fonts, TOUCH } = useTheme();
+  const soundPrefs = useSoundPreferences();
   const { startOneToOneCall } = useCallCoordinator();
 
   const {
@@ -112,6 +161,11 @@ export default function ChatInfoScreen() {
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [blockBusy, setBlockBusy] = useState(false);
   const [sharedMedia, setSharedMedia] = useState<SharedMediaItem[]>([]);
+  const [sharedFiles, setSharedFiles] = useState<SharedFileItem[]>([]);
+  const [sharedVoice, setSharedVoice] = useState<SharedVoiceItem[]>([]);
+  const [sharedLinks, setSharedLinks] = useState<SharedLinkItem[]>([]);
+  const [mediaTab, setMediaTab] = useState<MediaTab>('media');
+  const [soundOpen, setSoundOpen] = useState(false);
   const [reminderCount, setReminderCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -176,14 +230,57 @@ export default function ChatInfoScreen() {
           }
 
           const collectedMedia: SharedMediaItem[] = [];
+          const collectedFiles: SharedFileItem[] = [];
+          const collectedVoice: SharedVoiceItem[] = [];
+          const collectedLinks: SharedLinkItem[] = [];
+          const seenLinks = new Set<string>();
           const seenUris = new Set<string>();
+          const addLink = (url: string, title: string, key: string) => {
+            if (!url || seenLinks.has(url)) return;
+            seenLinks.add(url);
+            collectedLinks.push({ id: key, url, title: title || hostOf(url), host: hostOf(url) });
+          };
           const channelMessages = channel.messagePaginator?.items ?? [];
           for (let i = channelMessages.length - 1; i >= 0; i--) {
             const msg = channelMessages[i];
+            if (typeof msg?.text === 'string' && msg.text) {
+              const found = msg.text.match(URL_RE) ?? [];
+              for (let k = 0; k < found.length; k++) {
+                addLink(found[k], '', `${msg.id || i}-t${k}`);
+              }
+            }
             if (!Array.isArray(msg?.attachments)) continue;
             for (let j = 0; j < msg.attachments.length; j++) {
               const att = msg.attachments[j] as unknown as Record<string, unknown>;
               const attType = typeof att?.type === 'string' ? att.type : '';
+              const attKey = `${msg.id || i}-${j}`;
+              const linkUrl =
+                typeof att.og_scrape_url === 'string'
+                  ? att.og_scrape_url
+                  : typeof att.title_link === 'string'
+                    ? att.title_link
+                    : '';
+              if (linkUrl) {
+                addLink(linkUrl, typeof att.title === 'string' ? att.title : '', attKey);
+                continue;
+              }
+              const assetRaw = typeof att.asset_url === 'string' ? att.asset_url : '';
+              if (attType === 'file' && assetRaw) {
+                collectedFiles.push({
+                  id: attKey,
+                  title: typeof att.title === 'string' && att.title ? att.title : 'Document',
+                  url: resolveBackendAssetUrl(assetRaw) || assetRaw,
+                });
+                continue;
+              }
+              if ((attType === 'audio' || attType === 'voiceRecording') && assetRaw) {
+                collectedVoice.push({
+                  id: attKey,
+                  url: resolveBackendAssetUrl(assetRaw) || assetRaw,
+                  durationLabel: formatSeconds(att.duration),
+                });
+                continue;
+              }
               if (
                 attType !== 'image' &&
                 attType !== 'video' &&
@@ -222,6 +319,9 @@ export default function ChatInfoScreen() {
             }
           }
           setSharedMedia(collectedMedia);
+          setSharedFiles(collectedFiles);
+          setSharedVoice(collectedVoice);
+          setSharedLinks(collectedLinks);
         }
       }
 
@@ -262,7 +362,6 @@ export default function ChatInfoScreen() {
     (typeof rawName === 'string' && rawName.trim() ? rawName.trim() : '') ||
     'Chat Contact';
   const avatarUri = peerProfile?.image ?? peerPresence.peerImage ?? null;
-  const avatarInitial = (displayName[0] || 'T').toUpperCase();
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -396,55 +495,168 @@ export default function ChatInfoScreen() {
     );
   };
 
-  const statusColor = peerPresence.isOnline
-    ? colors.onlineText ?? colors.accentText
-    : colors.muted;
+  const statusColor = peerPresence.isOnline ? colors.onlineText : colors.muted;
+  const tint = getAvatarColors(displayName, isDark);
+  const cardBg = isGlassTheme ? glass.cardBg : colors.surface;
+  const smsToneLabel = resolveSoundLabel(soundPrefs.smsToneId, soundPrefs.customSounds);
+
+  const tabCounts: Record<MediaTab, number> = {
+    media: sharedMedia.length,
+    files: sharedFiles.length,
+    voice: sharedVoice.length,
+    links: sharedLinks.length,
+  };
+
+  const startCall = (video: boolean) => {
+    if (!effectivePeerId) return;
+    void startOneToOneCall({
+      peerId: effectivePeerId,
+      peerName: displayName,
+      peerImage: avatarUri,
+      video,
+    });
+  };
+
+  const actions = [
+    { key: 'message', label: 'Message', Icon: MessageSquare, onPress: () => void handleOpenChat(), show: true },
+    { key: 'voice', label: 'Voice', Icon: Phone, onPress: () => startCall(false), show: Boolean(effectivePeerId) },
+    { key: 'video', label: 'Video', Icon: Video, onPress: () => startCall(true), show: Boolean(effectivePeerId) },
+    {
+      key: 'mute',
+      label: muted ? 'Unmute' : 'Mute',
+      Icon: muted ? BellOff : Bell,
+      onPress: () => void handleToggleMute(!muted),
+      show: Boolean(channelRef),
+    },
+  ].filter((a) => a.show);
+
+  const renderTabBody = () => {
+    if (mediaTab === 'media') {
+      if (sharedMedia.length === 0) return renderEmpty("Photos and videos you share will show here.");
+      const visible = sharedMedia.slice(0, 6);
+      const extra = sharedMedia.length - visible.length;
+      return (
+        <View style={styles.mediaGrid}>
+          {visible.map((item, i) => {
+            const isLastWithExtra = extra > 0 && i === visible.length - 1;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => setPreviewMedia(item)}
+                accessibilityRole="button"
+                accessibilityLabel={item.kind === 'video' ? 'Open shared video' : 'Open shared photo'}
+                style={[styles.mediaCell, { backgroundColor: colors.surfaceStrong }]}
+              >
+                <Image source={{ uri: item.thumbUri }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                {item.kind === 'video' && !isLastWithExtra ? (
+                  <View style={styles.videoBadge}>
+                    <Video size={12} color="#FFFFFF" />
+                  </View>
+                ) : null}
+                {isLastWithExtra ? (
+                  <View style={[StyleSheet.absoluteFill, styles.moreOverlay]}>
+                    <Text style={[styles.moreText, { fontFamily: fonts.displaySemibold }]}>+{extra}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      );
+    }
+
+    const rows =
+      mediaTab === 'files'
+        ? sharedFiles.map((f) => ({ id: f.id, title: f.title, sub: 'Document', url: f.url, Icon: FileText }))
+        : mediaTab === 'voice'
+          ? sharedVoice.map((v) => ({ id: v.id, title: 'Voice note', sub: v.durationLabel, url: v.url, Icon: Mic }))
+          : sharedLinks.map((l) => ({ id: l.id, title: l.title, sub: l.host, url: l.url, Icon: Link2 }));
+
+    if (rows.length === 0) {
+      const empty =
+        mediaTab === 'files'
+          ? 'Documents you share will show here.'
+          : mediaTab === 'voice'
+            ? 'Voice notes you share will show here.'
+            : 'Links you share will show here.';
+      return renderEmpty(empty);
+    }
+
+    return (
+      <View style={{ marginTop: 8 }}>
+        {rows.slice(0, 5).map((row) => (
+          <Pressable
+            key={row.id}
+            onPress={() => {
+              if (row.url) void Linking.openURL(row.url).catch(() => {});
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${row.title}`}
+            style={styles.tabRow}
+          >
+            <View style={[styles.tabRowIcon, { backgroundColor: colors.accentSoft }]}>
+              <row.Icon size={18} color={colors.accentText} strokeWidth={2} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={[styles.tabRowTitle, { color: colors.text, fontFamily: fonts.medium }]}>
+                {row.title}
+              </Text>
+              {row.sub ? (
+                <Text numberOfLines={1} style={[styles.tabRowSub, { color: colors.muted, fontFamily: fonts.regular }]}>
+                  {row.sub}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    );
+  };
+
+  const renderEmpty = (text: string) => {
+    return (
+      <View style={styles.emptyMedia}>
+        <ImageIcon size={20} color={colors.muted} />
+        <Text style={[styles.emptyMediaText, { color: colors.muted, fontFamily: fonts.regular }]}>{text}</Text>
+      </View>
+    );
+  };
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <SafeAreaView
-        style={[styles.safe, { backgroundColor: colors.background }]}
-        edges={['top', 'bottom']}
-      >
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <ElegantBackdrop />
 
-        <View
-          style={[
-            styles.topBar,
-            {
-              backgroundColor: isGlassTheme ? glass.barBg : colors.surface,
-              borderBottomColor: isGlassTheme ? glass.border : colors.line,
-            },
-          ]}
-        >
+        <View style={styles.topBar}>
           <TouchableOpacity
             onPress={handleBack}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            style={[
-              styles.backBtn,
-              {
-                minWidth: TOUCH,
-                minHeight: TOUCH,
-                backgroundColor: colors.background,
-                borderColor: colors.line,
-              },
-            ]}
+            style={[styles.roundBtn, { backgroundColor: cardBg }]}
           >
             <ChevronLeft size={22} color={colors.text} strokeWidth={2.2} />
           </TouchableOpacity>
-          <Text style={[styles.topTitle, { color: colors.text }]}>
-            Chat Info
-          </Text>
-          <View style={styles.topSpacer} />
+          {normalizedCid ? (
+            <TouchableOpacity
+              onPress={() => void handleToggleArchive(!isArchived)}
+              disabled={archiveBusy}
+              accessibilityRole="button"
+              accessibilityLabel={isArchived ? 'Unarchive chat' : 'Archive chat'}
+              style={[styles.roundBtn, { backgroundColor: cardBg }]}
+            >
+              <Archive size={19} color={isArchived ? colors.accentText : colors.text} strokeWidth={2} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.roundBtnSpacer} />
+          )}
         </View>
 
         {loading && !peerProfile ? (
           <View style={styles.centerState}>
             <ActivityIndicator size="large" color={colors.accent} />
-            <Text style={[styles.loadingText, { color: colors.muted }]}>
+            <Text style={[styles.loadingText, { color: colors.muted, fontFamily: fonts.medium }]}>
               Loading contact details…
             </Text>
           </View>
@@ -459,377 +671,184 @@ export default function ChatInfoScreen() {
             />
           </View>
         ) : (
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* PROFILE HERO */}
-            <GlassSurface style={styles.heroCard} borderRadius={22}>
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: colors.accentSoft },
-                ]}
-              >
+          <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            {/* HERO */}
+            <View style={styles.hero}>
+              <View style={[styles.avatar, { backgroundColor: tint.bg }]}>
                 {avatarUri ? (
-                  <Image
-                    source={{ uri: avatarUri }}
-                    style={styles.avatarImage}
-                    contentFit="cover"
-                  />
+                  <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
                 ) : (
-                  <Text style={[styles.avatarInitial, { color: colors.text }]}>
-                    {avatarInitial}
+                  <Text style={[styles.avatarInitial, { color: tint.fg, fontFamily: fonts.displaySemibold }]}>
+                    {getInitials(displayName).slice(0, 1)}
                   </Text>
                 )}
               </View>
-
-              <Text style={[styles.name, { color: colors.text }]}>
+              <Text style={[styles.name, { color: colors.text, fontFamily: fonts.display }]} numberOfLines={2}>
                 {displayName}
               </Text>
+              <Text style={[styles.presenceText, { color: colors.muted, fontFamily: fonts.regular }]} numberOfLines={1}>
+                <Text style={{ color: statusColor, fontFamily: fonts.medium }}>{peerPresence.statusLabel}</Text>
+                {peerProfile?.username ? ` · @${peerProfile.username}` : ''}
+              </Text>
+              {peerProfile?.about ? (
+                <Text style={[styles.about, { color: colors.text, fontFamily: fonts.regular }]} numberOfLines={3}>
+                  {peerProfile.about}
+                </Text>
+              ) : null}
+            </View>
 
-              {peerProfile?.username ? (
-                <View style={styles.handleRow}>
-                  <AtSign size={14} color={colors.accentText} />
-                  <Text style={[styles.handleText, { color: colors.accentText }]}>
-                    {peerProfile.username}
+            {/* ACTIONS */}
+            <View style={styles.actionGrid}>
+              {actions.map(({ key, label, Icon, onPress }) => (
+                <ScalePressable
+                  key={key}
+                  onPress={onPress}
+                  scaleTo={0.95}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  style={[styles.actionTile, { backgroundColor: cardBg }]}
+                >
+                  <Icon size={20} color={colors.accentText} strokeWidth={2} />
+                  <Text style={[styles.actionLabel, { color: colors.text, fontFamily: fonts.medium }]}>{label}</Text>
+                </ScalePressable>
+              ))}
+            </View>
+
+            {/* SHARED */}
+            <View style={[styles.card, styles.sharedCard, { backgroundColor: cardBg }]}>
+              <View style={[styles.segment, { backgroundColor: colors.background }]}>
+                {MEDIA_TABS.map((tab) => {
+                  const active = mediaTab === tab.key;
+                  return (
+                    <Pressable
+                      key={tab.key}
+                      onPress={() => setMediaTab(tab.key)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={`${tab.label}, ${tabCounts[tab.key]}`}
+                      style={[styles.segmentBtn, active && { backgroundColor: cardBg }, active && styles.segmentActive]}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          {
+                            color: active ? colors.text : colors.muted,
+                            fontFamily: active ? fonts.semibold : fonts.regular,
+                          },
+                        ]}
+                      >
+                        {tab.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {renderTabBody()}
+            </View>
+
+            {/* SETTINGS */}
+            <View style={[styles.card, styles.listCard, { backgroundColor: cardBg }]}>
+              {channelRef ? (
+                <View style={[styles.listRow, styles.listRowDivider, { borderBottomColor: colors.line }]}>
+                  <Text style={[styles.listTitle, { color: colors.text, fontFamily: fonts.regular }]}>
+                    Mute notifications
                   </Text>
+                  <Switch
+                    value={muted}
+                    disabled={muteBusy}
+                    onValueChange={(next) => {
+                      void handleToggleMute(next);
+                    }}
+                    trackColor={{ false: colors.line, true: colors.accent }}
+                    thumbColor="#FFFFFF"
+                    accessibilityLabel="Mute notifications"
+                  />
                 </View>
               ) : null}
-
-              <View style={styles.presenceRow}>
-                {peerPresence.isOnline ? (
-                  <View
-                    style={[styles.onlineDot, { backgroundColor: colors.online }]}
-                  />
-                ) : null}
-                <Text style={[styles.presenceText, { color: statusColor }]}>
-                  {peerPresence.statusLabel}
+              <Pressable
+                onPress={() => setSoundOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={`Custom sound, ${smsToneLabel}`}
+                style={[styles.listRow, styles.listRowDivider, { borderBottomColor: colors.line }]}
+              >
+                <Text style={[styles.listTitle, { color: colors.text, fontFamily: fonts.regular }]}>Custom sound</Text>
+                <Text numberOfLines={1} style={[styles.listValue, { color: colors.muted, fontFamily: fonts.regular }]}>
+                  {smsToneLabel}
                 </Text>
-              </View>
-
-              <View style={styles.actionRow}>
-                <TouchableOpacity
-                  onPress={() => {
-                    void handleOpenChat();
-                  }}
-                  activeOpacity={0.82}
-                  accessibilityRole="button"
-                  accessibilityLabel="Message"
-                  style={[
-                    styles.actionBtn,
-                    { backgroundColor: colors.accent, minHeight: TOUCH },
-                  ]}
-                >
-                  <MessageSquare size={18} color={colors.onAccent} />
-                  <Text style={[styles.actionBtnText, { color: colors.onAccent }]}>
-                    Message
+                <ChevronRight size={18} color={colors.muted} strokeWidth={2} />
+              </Pressable>
+              <View style={styles.listRow}>
+                <Text style={[styles.listTitle, { color: colors.text, fontFamily: fonts.regular }]}>Reminders</Text>
+                <View style={[styles.badge, { backgroundColor: reminderCount > 0 ? '#EEF8C6' : colors.background }]}>
+                  <Text
+                    style={[
+                      styles.badgeText,
+                      { color: reminderCount > 0 ? '#4F6300' : colors.muted, fontFamily: fonts.semibold },
+                    ]}
+                  >
+                    {reminderCount > 0 ? `${reminderCount} upcoming` : 'None'}
                   </Text>
-                </TouchableOpacity>
-
-                {effectivePeerId ? (
-                  <>
-                    <TouchableOpacity
-                      onPress={() => {
-                        void startOneToOneCall({
-                          peerId: effectivePeerId,
-                          peerName: displayName,
-                          peerImage: avatarUri,
-                          video: false,
-                        });
-                      }}
-                      activeOpacity={0.82}
-                      accessibilityRole="button"
-                      accessibilityLabel="Voice call"
-                      style={[
-                        styles.actionBtn,
-                        {
-                          backgroundColor: colors.accentSoft,
-                          minHeight: TOUCH,
-                        },
-                      ]}
-                    >
-                      <Phone size={18} color={colors.accentText} />
-                      <Text
-                        style={[
-                          styles.actionBtnText,
-                          { color: colors.accentText },
-                        ]}
-                      >
-                        Call
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => {
-                        void startOneToOneCall({
-                          peerId: effectivePeerId,
-                          peerName: displayName,
-                          peerImage: avatarUri,
-                          video: true,
-                        });
-                      }}
-                      activeOpacity={0.82}
-                      accessibilityRole="button"
-                      accessibilityLabel="Video call"
-                      style={[
-                        styles.actionBtn,
-                        {
-                          backgroundColor: colors.accentSoft,
-                          minHeight: TOUCH,
-                        },
-                      ]}
-                    >
-                      <Video size={18} color={colors.accentText} />
-                      <Text
-                        style={[
-                          styles.actionBtnText,
-                          { color: colors.accentText },
-                        ]}
-                      >
-                        Video
-                      </Text>
-                    </TouchableOpacity>
-                  </>
-                ) : null}
+                </View>
               </View>
-            </GlassSurface>
+            </View>
 
-            {/* CONTACT DETAILS */}
-            <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-              DETAILS
-            </Text>
-            <GlassSurface style={styles.infoCard} borderRadius={20}>
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailKey, { color: colors.muted }]}>
-                  About
-                </Text>
-                <Text style={[styles.detailValue, { color: colors.text }]}>
-                  {peerProfile?.about || 'Hey there! I am using Textlio.'}
-                </Text>
-              </View>
-
-              <View style={[styles.divider, { backgroundColor: colors.line }]} />
-
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailKey, { color: colors.muted }]}>
-                  Phone
-                </Text>
-                <Text style={[styles.detailValue, { color: colors.text }]}>
-                  {peerProfile?.phone || 'Not shared'}
-                </Text>
-              </View>
-
-              {peerProfile?.joinedAt ? (
-                <>
+            {/* DETAILS */}
+            {peerProfile?.phone || peerProfile?.joinedAt ? (
+              <View style={[styles.card, styles.listCard, { backgroundColor: cardBg }]}>
+                {peerProfile?.phone ? (
                   <View
-                    style={[styles.divider, { backgroundColor: colors.line }]}
-                  />
-                  <View style={styles.detailRow}>
-                    <Text style={[styles.detailKey, { color: colors.muted }]}>
-                      Joined
+                    style={[
+                      styles.listRow,
+                      peerProfile?.joinedAt ? [styles.listRowDivider, { borderBottomColor: colors.line }] : null,
+                    ]}
+                  >
+                    <Text style={[styles.listTitle, { color: colors.text, fontFamily: fonts.regular }]}>Phone</Text>
+                    <Text style={[styles.listValue, { color: colors.muted, fontFamily: fonts.regular }]}>
+                      {peerProfile.phone}
                     </Text>
-                    <Text style={[styles.detailValue, { color: colors.text }]}>
+                  </View>
+                ) : null}
+                {peerProfile?.joinedAt ? (
+                  <View style={styles.listRow}>
+                    <Text style={[styles.listTitle, { color: colors.text, fontFamily: fonts.regular }]}>Joined</Text>
+                    <Text style={[styles.listValue, { color: colors.muted, fontFamily: fonts.regular }]}>
                       {formatJoinedDate(peerProfile.joinedAt)}
                     </Text>
                   </View>
-                </>
-              ) : null}
-            </GlassSurface>
-
-            {/* SHARED MEDIA */}
-            <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-              SHARED MEDIA ({sharedMedia.length})
-            </Text>
-            <GlassSurface style={styles.mediaCard} borderRadius={20}>
-              {sharedMedia.length === 0 ? (
-                <View style={styles.emptyMedia}>
-                  <ImageIcon size={22} color={colors.muted} />
-                  <Text style={[styles.emptyMediaText, { color: colors.muted }]}>
-                    Photos and videos shared in this chat will appear here.
-                  </Text>
-                </View>
-              ) : (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.mediaStrip}
-                >
-                  {sharedMedia.map((item) => (
-                    <Pressable
-                      key={item.id}
-                      onPress={() => setPreviewMedia(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        item.kind === 'video' ? 'Open shared video' : 'Open shared photo'
-                      }
-                      style={[
-                        styles.mediaThumbWrap,
-                        { backgroundColor: colors.surfaceStrong },
-                      ]}
-                    >
-                      <Image
-                        source={{ uri: item.thumbUri }}
-                        style={styles.mediaThumb}
-                        contentFit="cover"
-                        cachePolicy="memory-disk"
-                      />
-                      {item.kind === 'video' ? (
-                        <View style={styles.videoBadge}>
-                          <Video size={14} color="#FFFFFF" />
-                        </View>
-                      ) : null}
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              )}
-            </GlassSurface>
-
-            {/* CONVERSATION SETTINGS */}
-            <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-              CONVERSATION CONTROLS
-            </Text>
-            <GlassSurface style={styles.infoCard} borderRadius={20}>
-              {channelRef ? (
-                <>
-                  <View style={styles.controlRow}>
-                    <View style={styles.controlLead}>
-                      {muted ? (
-                        <BellOff size={19} color={colors.muted} />
-                      ) : (
-                        <Bell size={19} color={colors.accentText} />
-                      )}
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[styles.controlTitle, { color: colors.text }]}
-                        >
-                          Mute notifications
-                        </Text>
-                        <Text
-                          style={[styles.controlSub, { color: colors.muted }]}
-                        >
-                          Silence message & pop-up SMS alerts for this chat
-                        </Text>
-                      </View>
-                    </View>
-                    <Switch
-                      value={muted}
-                      disabled={muteBusy}
-                      onValueChange={(next) => {
-                        void handleToggleMute(next);
-                      }}
-                      trackColor={{ false: colors.line, true: colors.accent }}
-                    />
-                  </View>
-                  <View
-                    style={[styles.divider, { backgroundColor: colors.line }]}
-                  />
-                </>
-              ) : null}
-
-              {normalizedCid ? (
-                <>
-                  <View style={styles.controlRow}>
-                    <View style={styles.controlLead}>
-                      <Archive size={19} color={colors.accentText} />
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[styles.controlTitle, { color: colors.text }]}
-                        >
-                          Archive chat
-                        </Text>
-                        <Text
-                          style={[styles.controlSub, { color: colors.muted }]}
-                        >
-                          Keep this conversation tucked in Archived chats
-                        </Text>
-                      </View>
-                    </View>
-                    <Switch
-                      value={isArchived}
-                      disabled={archiveBusy}
-                      onValueChange={(next) => {
-                        void handleToggleArchive(next);
-                      }}
-                      trackColor={{ false: colors.line, true: colors.accent }}
-                    />
-                  </View>
-                  <View
-                    style={[styles.divider, { backgroundColor: colors.line }]}
-                  />
-                </>
-              ) : null}
-
-              <View style={styles.controlRow}>
-                <View style={styles.controlLead}>
-                  <CalendarClock size={19} color={colors.accentText} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.controlTitle, { color: colors.text }]}>
-                      Book & event reminders
-                    </Text>
-                    <Text style={[styles.controlSub, { color: colors.muted }]}>
-                      {reminderCount > 0
-                        ? `${reminderCount} active reminder${reminderCount === 1 ? '' : 's'} in this chat`
-                        : 'No active reminders yet'}
-                    </Text>
-                  </View>
-                </View>
+                ) : null}
               </View>
+            ) : null}
 
-              {effectivePeerId ? (
-                <>
-                  <View
-                    style={[styles.divider, { backgroundColor: colors.line }]}
-                  />
-                  <TouchableOpacity
-                    onPress={handleToggleBlock}
-                    disabled={blockBusy}
-                    activeOpacity={0.78}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isBlocked ? `Unblock ${displayName}` : `Block ${displayName}`
-                    }
-                    style={[styles.controlRow, { minHeight: TOUCH }]}
+            {/* BLOCK */}
+            {effectivePeerId ? (
+              <View style={[styles.card, styles.listCard, { backgroundColor: cardBg }]}>
+                <TouchableOpacity
+                  onPress={handleToggleBlock}
+                  disabled={blockBusy}
+                  activeOpacity={0.78}
+                  accessibilityRole="button"
+                  accessibilityLabel={isBlocked ? `Unblock ${displayName}` : `Block ${displayName}`}
+                  style={styles.listRow}
+                >
+                  <ShieldBan size={19} color={isBlocked ? colors.accentText : colors.danger} strokeWidth={2} />
+                  <Text
+                    style={[
+                      styles.listTitle,
+                      { color: isBlocked ? colors.accentText : colors.danger, fontFamily: fonts.medium },
+                    ]}
                   >
-                    <View style={styles.controlLead}>
-                      <ShieldBan
-                        size={19}
-                        color={isBlocked ? colors.accentText : colors.danger}
-                      />
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[
-                            styles.controlTitle,
-                            {
-                              color: isBlocked ? colors.accentText : colors.danger,
-                            },
-                          ]}
-                        >
-                          {isBlocked
-                            ? `Unblock ${displayName}`
-                            : `Block ${displayName}`}
-                        </Text>
-                        <Text
-                          style={[styles.controlSub, { color: colors.muted }]}
-                        >
-                          {isBlocked
-                            ? 'Tap to allow calls and status updates again'
-                            : 'Block this person from their profile'}
-                        </Text>
-                      </View>
-                    </View>
-                    {blockBusy ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={isBlocked ? colors.accentText : colors.danger}
-                      />
-                    ) : null}
-                  </TouchableOpacity>
-                </>
-              ) : null}
-            </GlassSurface>
+                    {isBlocked ? `Unblock ${displayName.split(' ')[0]}` : `Block ${displayName.split(' ')[0]}`}
+                  </Text>
+                  {blockBusy ? (
+                    <ActivityIndicator size="small" color={isBlocked ? colors.accentText : colors.danger} />
+                  ) : null}
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </ScrollView>
         )}
+
+        <SoundAndSmsModal visible={soundOpen} initialTab="sms" onClose={() => setSoundOpen(false)} />
 
         <Modal
           visible={Boolean(previewMedia)}
@@ -852,11 +871,7 @@ export default function ChatInfoScreen() {
               {previewMedia?.kind === 'video' ? (
                 <SharedVideoPreview uri={previewMedia.uri} />
               ) : previewMedia ? (
-                <Image
-                  source={{ uri: previewMedia.uri }}
-                  style={styles.modalImage}
-                  contentFit="contain"
-                />
+                <Image source={{ uri: previewMedia.uri }} style={styles.modalImage} contentFit="contain" />
               ) : null}
             </View>
           </SafeAreaView>
@@ -867,221 +882,161 @@ export default function ChatInfoScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
+  safe: { flex: 1 },
   topBar: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingHorizontal: 12,
+    paddingTop: 8,
   },
-  backBtn: {
+  roundBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  topTitle: {
-    fontSize: 18,
-    fontFamily: tf.bold,
-  },
-  topSpacer: {
-    width: 44,
-  },
+  roundBtnSpacer: { width: 44, height: 44 },
   centerState: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
     gap: 12,
+    paddingHorizontal: 24,
   },
-  loadingText: {
-    fontSize: 14,
-    fontFamily: tf.regular,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 36,
-    gap: 14,
-  },
-  heroCard: {
-    padding: 20,
+  loadingText: { fontSize: 14, fontFamily: tf.medium },
+  scrollContent: { paddingBottom: 32 },
+  hero: {
     alignItems: 'center',
-    gap: 6,
+    marginTop: 4,
+    paddingHorizontal: 24,
   },
   avatar: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
+    width: 104,
+    height: 104,
+    borderRadius: 52,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    marginBottom: 6,
   },
-  avatarImage: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-  },
-  avatarInitial: {
-    fontSize: 34,
-    fontFamily: tf.display,
-  },
+  avatarImage: { width: 104, height: 104, borderRadius: 52 },
+  avatarInitial: { fontSize: 40, includeFontPadding: false, fontFamily: tf.displaySemibold },
   name: {
-    fontSize: 22,
-    fontFamily: tf.display,
+    marginTop: 14,
+    fontSize: 26,
+    lineHeight: 31,
+    letterSpacing: -0.3,
     textAlign: 'center',
+    fontFamily: tf.display,
   },
-  handleRow: {
+  presenceText: { marginTop: 4, fontSize: 14, fontFamily: tf.regular },
+  about: { marginTop: 6, fontSize: 14, textAlign: 'center', lineHeight: 20, fontFamily: tf.regular },
+  actionGrid: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    gap: 8,
+    marginTop: 18,
+    marginHorizontal: 16,
   },
-  handleText: {
-    fontSize: 14,
-    fontFamily: tf.semibold,
-  },
-  presenceRow: {
-    flexDirection: 'row',
+  actionTile: {
+    flex: 1,
+    height: 72,
+    borderRadius: 20,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    marginTop: 2,
   },
-  onlineDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  actionLabel: { fontSize: 12, includeFontPadding: false, fontFamily: tf.medium },
+  card: {
+    marginTop: 12,
+    marginHorizontal: 16,
+    borderRadius: 24,
   },
-  presenceText: {
-    fontSize: 13,
-    fontFamily: tf.medium,
-  },
-  actionRow: {
+  sharedCard: { padding: 14 },
+  listCard: { paddingVertical: 4, paddingHorizontal: 16 },
+  segment: {
     flexDirection: 'row',
+    alignSelf: 'flex-start',
+    gap: 4,
+    borderRadius: 12,
+    padding: 3,
+  },
+  segmentBtn: {
+    height: 30,
+    paddingHorizontal: 12,
+    borderRadius: 9,
     alignItems: 'center',
-    gap: 10,
-    width: '100%',
+    justifyContent: 'center',
+  },
+  segmentActive: {
+    shadowColor: '#111116',
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  segmentText: { fontSize: 13, includeFontPadding: false, fontFamily: tf.regular },
+  mediaGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
     marginTop: 12,
   },
-  actionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: 999,
-    paddingVertical: 11,
-    paddingHorizontal: 10,
-  },
-  actionBtnText: {
-    fontSize: 14,
-    fontFamily: tf.bold,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontFamily: tf.bold,
-    letterSpacing: 0.9,
-    marginTop: 4,
-    marginLeft: 4,
-  },
-  infoCard: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  },
-  detailRow: {
-    paddingVertical: 12,
-    gap: 4,
-  },
-  detailKey: {
-    fontSize: 12,
-    fontFamily: tf.semibold,
-  },
-  detailValue: {
-    fontSize: 15,
-    lineHeight: 21,
-    fontFamily: tf.regular,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-  },
-  mediaCard: {
-    padding: 14,
-  },
-  emptyMedia: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 6,
-  },
-  emptyMediaText: {
-    flex: 1,
-    fontSize: 13.5,
-    lineHeight: 19,
-    fontFamily: tf.regular,
-  },
-  mediaStrip: {
-    gap: 10,
-  },
-  mediaThumbWrap: {
-    width: 92,
-    height: 92,
+  mediaCell: {
+    width: '31.9%',
+    height: 100,
     borderRadius: 14,
     overflow: 'hidden',
-    position: 'relative',
-  },
-  mediaThumb: {
-    width: '100%',
-    height: '100%',
   },
   videoBadge: {
     position: 'absolute',
-    right: 6,
-    bottom: 6,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    left: 8,
+    bottom: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: 'rgba(17,17,22,0.55)',
+  },
+  moreOverlay: {
+    backgroundColor: 'rgba(17,17,22,0.72)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  controlRow: {
+  moreText: { color: '#FFFFFF', fontSize: 18, fontFamily: tf.displaySemibold },
+  emptyMedia: {
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 22,
+    paddingHorizontal: 12,
+  },
+  emptyMediaText: { fontSize: 13, textAlign: 'center', lineHeight: 18, fontFamily: tf.regular },
+  tabRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
     gap: 12,
+    paddingVertical: 8,
   },
-  controlLead: {
-    flex: 1,
+  tabRowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabRowTitle: { fontSize: 14, fontFamily: tf.medium },
+  tabRowSub: { fontSize: 12, marginTop: 1, fontFamily: tf.regular },
+  listRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    minHeight: 52,
   },
-  controlTitle: {
-    fontSize: 15,
-    fontFamily: tf.semibold,
-  },
-  controlSub: {
-    fontSize: 12.5,
-    marginTop: 2,
-    lineHeight: 17,
-    fontFamily: tf.regular,
-  },
-  mediaModalSafe: {
-    flex: 1,
-    backgroundColor: '#09080F',
-  },
-  mediaModalHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    alignItems: 'flex-end',
-  },
+  listRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth },
+  listTitle: { flex: 1, fontSize: 15, fontFamily: tf.regular },
+  listValue: { fontSize: 14, maxWidth: '50%', fontFamily: tf.regular },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  badgeText: { fontSize: 12, fontFamily: tf.semibold },
+  mediaModalSafe: { flex: 1, backgroundColor: '#09080F' },
+  mediaModalHeader: { paddingHorizontal: 16, paddingVertical: 10, alignItems: 'flex-end' },
   modalCloseBtn: {
     width: 44,
     height: 44,
@@ -1090,17 +1045,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mediaModalBody: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalImage: {
-    width: '100%',
-    height: '100%',
-  },
-  modalVideo: {
-    width: '100%',
-    height: '82%',
-  },
+  mediaModalBody: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  modalImage: { width: '100%', height: '100%' },
+  modalVideo: { width: '100%', height: '82%' },
 });

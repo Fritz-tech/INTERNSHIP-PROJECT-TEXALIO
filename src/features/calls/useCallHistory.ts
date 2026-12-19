@@ -21,6 +21,23 @@ export interface CallHistoryItem {
   isVideo: boolean;
   direction: 'outgoing' | 'incoming';
   timeLabel: string | null;
+  /** An incoming call this user never answered. */
+  missed: boolean;
+  isGroup: boolean;
+  /** "32 min", "45 s", or null when the call never connected. */
+  durationLabel: string | null;
+}
+
+function formatDuration(startIso?: string, endIso?: string): string | null {
+  if (!startIso || !endIso) return null;
+  const secs = Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000);
+  if (!Number.isFinite(secs) || secs <= 0) return null;
+  if (secs < 60) return `${secs} s`;
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 /**
@@ -68,6 +85,13 @@ export function useCallHistory() {
         const mapped: CallHistoryItem[] = response.calls.map((call) => {
           const peer = resolveCallPeerInfo(call, currentUserId);
           const createdMs = parseStreamTimestampMs(call.state.createdAt);
+          const session = call.state.session;
+          const incoming = !call.isCreatedByMe;
+          const answered = Boolean(session?.accepted_by?.[currentUserId]);
+          const missed =
+            incoming &&
+            (Boolean(session?.missed_by?.[currentUserId]) ||
+              (!answered && Boolean(session?.ended_at ?? call.state.endedAt)));
           return {
             id: call.id,
             cid: call.cid,
@@ -78,6 +102,11 @@ export function useCallHistory() {
             direction: call.isCreatedByMe ? 'outgoing' : 'incoming',
             timeLabel:
               createdMs !== null ? formatConversationTime(createdMs) : null,
+            missed,
+            isGroup: peer.isGroupCall,
+            durationLabel: missed
+              ? null
+              : formatDuration(session?.started_at, session?.ended_at),
           };
         });
 

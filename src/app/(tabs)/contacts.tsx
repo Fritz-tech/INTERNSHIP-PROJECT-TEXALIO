@@ -1,8 +1,6 @@
 import { Image } from 'expo-image';
 import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import {
-  ChevronRight,
-  Plus,
   Search,
   Sparkles,
   UserPlus,
@@ -19,6 +17,7 @@ import {
 import {
   FlatList,
   RefreshControl,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -27,10 +26,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  ElegantBackdrop,
-  GlassSurface,
-} from '@/components/GlassUI';
+import { ElegantBackdrop } from '@/components/GlassUI';
 import {
   ChatsSkeletonCard,
   ConnectionErrorState,
@@ -46,7 +42,7 @@ import {
   getChatClient,
   useStreamChatConnectionState,
 } from '@/services/stream-chat';
-import { getAvatarColors } from '@/theme/avatarTints';
+import { getAvatarColors, getInitials } from '@/theme/avatarTints';
 import { useTheme } from '@/theme/useTheme';
 import { fonts as tf } from '@/theme/tokens';
 
@@ -63,7 +59,7 @@ interface ContactEntry {
 export default function ContactsScreen() {
   const navigation = useNavigation();
   const router = useRouter();
-  const { colors, glass, isDark, isGlassTheme, fonts, radius } = useTheme();
+  const { colors, glass, isDark, isGlassTheme, fonts } = useTheme();
   const chatState = useStreamChatConnectionState();
 
   const [users, setUsers] = useState<DiscoveredUser[]>([]);
@@ -192,69 +188,79 @@ export default function ContactsScreen() {
           }).label,
         };
       })
-      .sort((a, b) => Number(b.online) - Number(a.online));
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   }, [nowMs, presenceMap, search, users]);
 
-  const surfaceColor = isGlassTheme ? glass.cardBg : colors.surface;
-  const borderColor = isGlassTheme ? glass.border : colors.line;
+
+  const onlineNow = useMemo(() => contacts.filter((c) => c.online), [contacts]);
+  const cardBg = isGlassTheme ? glass.cardBg : colors.surface;
+
+  const renderAvatar = (person: ContactEntry, size: number) => {
+    const tint = getAvatarColors(person.name || person.id, isDark);
+    return (
+      <View
+        style={[
+          styles.avatar,
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: tint.bg },
+        ]}
+      >
+        {person.image ? (
+          <Image
+            source={{ uri: person.image }}
+            recyclingKey={person.id}
+            style={{ width: size, height: size, borderRadius: size / 2 }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+          />
+        ) : (
+          <Text
+            style={[
+              styles.avatarInitials,
+              { color: tint.fg, fontFamily: fonts.semibold, fontSize: size >= 54 ? 16 : 15 },
+            ]}
+          >
+            {getInitials(person.name || 'T')}
+          </Text>
+        )}
+      </View>
+    );
+  };
+
+  const openProfile = (person: ContactEntry) =>
+    router.push({
+      pathname: '/contacts/[id]',
+      params: { id: person.id, name: person.name },
+    });
 
   const listHeader = (
     <View>
       <View style={styles.headerRow}>
         <Text
-          style={[
-            styles.title,
-            { color: colors.text, fontFamily: fonts.display },
-          ]}
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text, fontFamily: fonts.display }]}
         >
           Contacts
         </Text>
-
         <ScalePressable
           onPress={() => router.push('/contacts/add')}
-          scaleTo={0.95}
+          scaleTo={0.94}
           accessibilityRole="button"
           accessibilityLabel="Add contact"
-          style={[
-            styles.addBtn,
-            {
-              backgroundColor: colors.accent,
-            },
-          ]}
+          style={[styles.addBtn, { backgroundColor: colors.ink }]}
         >
-          <Plus size={16} color={colors.onAccent} strokeWidth={2.4} />
-          <Text
-            maxFontSizeMultiplier={1.3}
-            style={[
-              styles.addBtnText,
-              { color: colors.onAccent, fontFamily: fonts.bold },
-            ]}
-          >
-            Add
-          </Text>
+          <UserPlus size={20} color={colors.onInk} strokeWidth={2} />
         </ScalePressable>
       </View>
 
-      <View
-        style={[
-          styles.searchBox,
-          {
-            backgroundColor: surfaceColor,
-            borderColor,
-            borderRadius: radius.md,
-          },
-        ]}
-      >
-        <Search size={17} color={colors.muted} />
+      <View style={[styles.searchBox, { backgroundColor: cardBg }]}>
+        <Search size={18} color={colors.muted} />
         <TextInput
           value={search}
           onChangeText={setSearch}
-          placeholder="Search name or @username"
+          placeholder="Search by name or @username"
           placeholderTextColor={colors.muted}
-          style={[
-            styles.searchInput,
-            { color: colors.text, fontFamily: fonts.regular },
-          ]}
+          accessibilityLabel="Search contacts"
+          style={[styles.searchInput, { color: colors.text, fontFamily: fonts.regular }]}
         />
         {search.length > 0 ? (
           <ScalePressable
@@ -268,98 +274,86 @@ export default function ContactsScreen() {
         ) : null}
       </View>
 
-      {/* INSET GROUPED QUICK ACTIONS */}
-      <GlassSurface style={styles.groupCard} borderRadius={radius.card} elevated={false}>
-        <ScalePressable
-          onPress={() => router.push('/ai' as Href)}
-          scaleTo={0.985}
-          style={styles.actionRow}
-          accessibilityRole="button"
-          accessibilityLabel="Open Texalo AI"
-        >
-          <Sparkles size={19} color={colors.accentText} strokeWidth={2} />
-          <View style={styles.rowTextWrap}>
-            <Text
-              style={[
-                styles.rowName,
-                { color: colors.text, fontFamily: fonts.semibold },
-              ]}
-            >
-              Texalo AI
-            </Text>
-            <Text
-              style={[
-                styles.rowSub,
-                { color: colors.muted, fontFamily: fonts.regular },
-              ]}
-            >
-              Chat, write, study & generate images or videos
-            </Text>
-          </View>
-          <ChevronRight size={17} color={colors.muted} />
-        </ScalePressable>
-
-        <View style={[styles.dividerAction, { backgroundColor: colors.line }]} />
-
+      <View style={styles.tiles}>
         <ScalePressable
           onPress={() => router.push('/groups/create')}
-          scaleTo={0.985}
-          style={styles.actionRow}
+          scaleTo={0.97}
           accessibilityRole="button"
           accessibilityLabel="Create new group"
+          style={[styles.tile, { backgroundColor: colors.accent }]}
         >
-          <Users size={19} color={colors.accentText} strokeWidth={2} />
-          <View style={styles.rowTextWrap}>
-            <Text
-              style={[
-                styles.rowName,
-                { color: colors.text, fontFamily: fonts.semibold },
-              ]}
-            >
-              New group
-            </Text>
-            <Text
-              style={[
-                styles.rowSub,
-                { color: colors.muted, fontFamily: fonts.regular },
-              ]}
-            >
-              Start a group conversation or call
-            </Text>
-          </View>
-          <ChevronRight size={17} color={colors.muted} />
+          <Users size={22} color={colors.onAccent} strokeWidth={2} />
+          <Text style={[styles.tileText, { color: colors.onAccent, fontFamily: fonts.semibold }]}>
+            New group
+          </Text>
         </ScalePressable>
-      </GlassSurface>
-
-      {contacts.length > 0 ? (
-        <Text
-          style={[
-            styles.sectionLabel,
-            { color: colors.muted, fontFamily: fonts.semibold },
-          ]}
+        <ScalePressable
+          onPress={() => router.push('/ai' as Href)}
+          scaleTo={0.97}
+          accessibilityRole="button"
+          accessibilityLabel="Ask Texalo AI"
+          style={[styles.tile, { backgroundColor: colors.spark }]}
         >
-          PEOPLE ({contacts.length})
-        </Text>
+          <Sparkles size={22} color={colors.onSpark} strokeWidth={2} />
+          <Text style={[styles.tileText, { color: colors.onSpark, fontFamily: fonts.semibold }]}>
+            Ask Texalo AI
+          </Text>
+        </ScalePressable>
+      </View>
+
+      {onlineNow.length > 0 ? (
+        <>
+          <Text style={[styles.sectionLabel, { color: colors.muted, fontFamily: fonts.semibold }]}>
+            ONLINE NOW · {onlineNow.length}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.onlineRow}
+          >
+            {onlineNow.map((person) => (
+              <ScalePressable
+                key={person.id}
+                onPress={() => openProfile(person)}
+                scaleTo={0.95}
+                accessibilityRole="button"
+                accessibilityLabel={`${person.name}, online`}
+                style={styles.onlineItem}
+              >
+                <View>
+                  {renderAvatar(person, 54)}
+                  <View
+                    style={[
+                      styles.onlineDotLarge,
+                      { backgroundColor: colors.online, borderColor: colors.background },
+                    ]}
+                  />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.onlineName, { color: colors.text, fontFamily: fonts.regular }]}
+                >
+                  {person.name.split(' ')[0]}
+                </Text>
+              </ScalePressable>
+            ))}
+          </ScrollView>
+        </>
       ) : null}
+      <View style={{ height: 18 }} />
     </View>
   );
 
+  const showList = !(loading && users.length === 0) && !(error && users.length === 0);
+  const data = showList ? contacts : [];
+
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: colors.background }]}
-      edges={['top']}
-    >
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <ElegantBackdrop />
 
       <FlatList
-        data={
-          loading && users.length === 0
-            ? []
-            : error && users.length === 0
-              ? []
-              : contacts
-        }
+        data={data}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -374,112 +368,63 @@ export default function ContactsScreen() {
             tintColor={colors.accentText}
           />
         }
-        ItemSeparatorComponent={() => (
-          <View
-            style={{
-              backgroundColor: surfaceColor,
-              borderLeftWidth: 1,
-              borderRightWidth: 1,
-              borderColor,
-            }}
-          >
-            <View style={[styles.divider, { backgroundColor: colors.line }]} />
-          </View>
-        )}
         renderItem={({ item: person, index }) => {
           const isFirst = index === 0;
-          const isLast = index === contacts.length - 1;
+          const isLast = index === data.length - 1;
+          const letter = (person.name[0] || '#').toUpperCase();
+          const prevLetter = isFirst ? null : (data[index - 1].name[0] || '#').toUpperCase();
           return (
-            <ScalePressable
-              scaleTo={0.985}
-              onPress={() =>
-                router.push({
-                  pathname: '/contacts/[id]',
-                  params: { id: person.id, name: person.name },
-                })
-              }
-              accessibilityRole="button"
-              accessibilityLabel={`View profile for ${person.name}`}
+            <View
               style={[
-                styles.contactRow,
+                styles.cardSlice,
                 {
-                  backgroundColor: surfaceColor,
-                  borderColor,
-                  borderLeftWidth: 1,
-                  borderRightWidth: 1,
-                  borderTopWidth: isFirst ? 1 : 0,
-                  borderBottomWidth: isLast ? 1 : 0,
-                  borderTopLeftRadius: isFirst ? radius.card : 0,
-                  borderTopRightRadius: isFirst ? radius.card : 0,
-                  borderBottomLeftRadius: isLast ? radius.card : 0,
-                  borderBottomRightRadius: isLast ? radius.card : 0,
+                  backgroundColor: cardBg,
+                  borderTopLeftRadius: isFirst ? 28 : 0,
+                  borderTopRightRadius: isFirst ? 28 : 0,
+                  borderBottomLeftRadius: isLast ? 28 : 0,
+                  borderBottomRightRadius: isLast ? 28 : 0,
+                  paddingTop: isFirst ? 8 : 0,
+                  paddingBottom: isLast ? 8 : 0,
                 },
               ]}
             >
-              <View style={styles.avatarWrap}>
-                <View
-                  style={[
-                    styles.avatar,
-                    {
-                      backgroundColor: getAvatarColors(person.name || person.id, isDark).bg,
-                    },
-                  ]}
-                >
-                  {person.image ? (
-                    <Image
-                      source={{ uri: person.image }}
-                      recyclingKey={person.id}
-                      style={styles.avatarImg}
-                      contentFit="cover"
-                      cachePolicy="memory-disk"
-                    />
-                  ) : (
-                    <Text style={[styles.avatarInitial, { color: getAvatarColors(person.name || person.id, isDark).fg, fontFamily: fonts.semibold }]}>
-                      {(person.name[0] || 'T').toUpperCase()}
-                    </Text>
-                  )}
-                </View>
-                {person.online ? (
-                  <View
+              {letter !== prevLetter ? (
+                <Text style={[styles.letter, { color: colors.accentText, fontFamily: fonts.displaySemibold }]}>
+                  {letter}
+                </Text>
+              ) : null}
+              <ScalePressable
+                scaleTo={0.985}
+                onPress={() => openProfile(person)}
+                accessibilityRole="button"
+                accessibilityLabel={`${person.name}, ${person.statusLabel}`}
+                style={styles.contactRow}
+              >
+                {renderAvatar(person, 46)}
+                <View style={styles.rowTextWrap}>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.rowName, { color: colors.text, fontFamily: fonts.semibold }]}
+                  >
+                    {person.name}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
                     style={[
-                      styles.onlineDot,
+                      styles.rowSub,
                       {
-                        backgroundColor: colors.online,
-                        borderColor: surfaceColor,
+                        color: person.online ? colors.onlineText : colors.muted,
+                        fontFamily: fonts.regular,
                       },
                     ]}
-                  />
-                ) : null}
-              </View>
-
-              <View style={styles.rowTextWrap}>
-                <Text
-                  style={[
-                    styles.rowName,
-                    { color: colors.text, fontFamily: fonts.bold },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {person.name}
-                </Text>
-                <Text
-                  style={[
-                    styles.rowSub,
-                    {
-                      color: person.online ? colors.onlineText : colors.muted,
-                      fontFamily: fonts.medium,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {person.username && !person.online
-                    ? `@${person.username} · ${person.statusLabel}`
-                    : person.statusLabel}
-                </Text>
-              </View>
-
-              <ChevronRight size={17} color={colors.muted} />
-            </ScalePressable>
+                  >
+                    {person.username && !person.online
+                      ? `@${person.username} · ${person.statusLabel}`
+                      : person.statusLabel}
+                  </Text>
+                </View>
+              </ScalePressable>
+            </View>
           );
         }}
         ListEmptyComponent={() => {
@@ -499,47 +444,26 @@ export default function ContactsScreen() {
             );
           }
           return (
-            <GlassSurface style={styles.emptyCard} borderRadius={radius.card} elevated={false}>
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }]}>
               <UserPlus size={28} color={colors.accentText} strokeWidth={2} />
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  { color: colors.text, fontFamily: fonts.bold },
-                ]}
-              >
+              <Text style={[styles.emptyTitle, { color: colors.text, fontFamily: fonts.bold }]}>
                 {search.trim() ? 'No matching contacts' : 'No contacts yet'}
               </Text>
-              <Text
-                style={[
-                  styles.emptySub,
-                  { color: colors.muted, fontFamily: fonts.regular },
-                ]}
-              >
+              <Text style={[styles.emptySub, { color: colors.muted, fontFamily: fonts.regular }]}>
                 {search.trim()
                   ? 'Try searching another name or @username.'
                   : 'Search registered Textlio users to start chatting.'}
               </Text>
               <ScalePressable
                 onPress={() => router.push('/contacts/add')}
-                style={[
-                  styles.findBtn,
-                  {
-                    backgroundColor: colors.accent,
-                    borderRadius: radius.button,
-                  },
-                ]}
+                accessibilityRole="button"
+                style={[styles.findBtn, { backgroundColor: colors.accent }]}
               >
-                <Text
-                  maxFontSizeMultiplier={1.35}
-                  style={[
-                    styles.findBtnText,
-                    { color: colors.onAccent, fontFamily: fonts.bold },
-                  ]}
-                >
-                  Find People
+                <Text style={[styles.findBtnText, { color: colors.onAccent, fontFamily: fonts.semibold }]}>
+                  Find people
                 </Text>
               </ScalePressable>
-            </GlassSurface>
+            </View>
           );
         }}
       />
@@ -550,43 +474,38 @@ export default function ContactsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingTop: 14,
+    paddingBottom: 120,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    paddingHorizontal: 20,
   },
   title: {
     fontSize: 34,
-    letterSpacing: -0.6,
+    lineHeight: 38,
+    letterSpacing: -0.7,
     includeFontPadding: false,
-    fontFamily: tf.regular,
+    fontFamily: tf.display,
   },
   addBtn: {
-    minHeight: 40,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
-    gap: 5,
-  },
-  addBtnText: {
-    fontSize: 13.5,
-    includeFontPadding: false,
-    fontFamily: tf.regular,
+    justifyContent: 'center',
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 0,
-    paddingHorizontal: 14,
     height: 46,
+    marginTop: 18,
+    marginHorizontal: 20,
+    paddingHorizontal: 16,
+    borderRadius: 16,
     gap: 10,
-    marginBottom: 14,
   },
   searchInput: {
     flex: 1,
@@ -601,86 +520,102 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  groupCard: {
-    marginBottom: 18,
-  },
-  actionRow: {
+  tiles: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    minHeight: 58,
-    paddingVertical: 11,
-    gap: 13,
+    gap: 10,
+    marginTop: 14,
+    marginHorizontal: 20,
+  },
+  tile: {
+    flex: 1,
+    height: 92,
+    borderRadius: 22,
+    padding: 14,
+    justifyContent: 'space-between',
+  },
+  tileText: {
+    fontSize: 15,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
   },
   sectionLabel: {
+    fontSize: 13,
+    letterSpacing: 0.5,
+    marginTop: 20,
+    marginBottom: 10,
+    marginHorizontal: 20,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
+  },
+  onlineRow: {
+    gap: 14,
+    paddingHorizontal: 20,
+  },
+  onlineItem: {
+    width: 58,
+    alignItems: 'center',
+    gap: 6,
+  },
+  onlineDotLarge: {
+    position: 'absolute',
+    right: 1,
+    bottom: 1,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    borderWidth: 2.5,
+  },
+  onlineName: {
     fontSize: 12,
-    letterSpacing: 0.9,
-    marginLeft: 2,
-    marginBottom: 8,
     includeFontPadding: false,
     fontFamily: tf.regular,
   },
-  contactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    minHeight: 68,
-    paddingVertical: 11,
-    gap: 12,
-  },
-  avatarWrap: {
-    position: 'relative',
-  },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  avatarImg: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+  avatarInitials: {
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
   },
-  avatarInitial: {
-    fontSize: 17,
-    fontFamily: tf.bold,
+  cardSlice: {
+    marginHorizontal: 12,
   },
-  onlineDot: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
+  letter: {
+    paddingTop: 8,
+    paddingBottom: 2,
+    paddingHorizontal: 18,
+    fontSize: 13,
+    includeFontPadding: false,
+    fontFamily: tf.displaySemibold,
+  },
+  contactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    minHeight: 62,
   },
   rowTextWrap: {
     flex: 1,
     minWidth: 0,
+    gap: 2,
   },
   rowName: {
-    fontSize: 15.5,
+    fontSize: 16,
     includeFontPadding: false,
-    fontFamily: tf.regular,
+    fontFamily: tf.semibold,
   },
   rowSub: {
     fontSize: 13,
-    marginTop: 2,
     includeFontPadding: false,
     fontFamily: tf.regular,
   },
-  dividerAction: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 48,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 72,
-  },
   emptyCard: {
+    marginHorizontal: 12,
+    borderRadius: 28,
     alignItems: 'center',
     paddingVertical: 38,
     paddingHorizontal: 24,
@@ -689,7 +624,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     marginTop: 4,
-    fontFamily: tf.regular,
+    fontFamily: tf.bold,
   },
   emptySub: {
     fontSize: 14,
@@ -699,13 +634,13 @@ const styles = StyleSheet.create({
     fontFamily: tf.regular,
   },
   findBtn: {
-    minHeight: 44,
+    minHeight: 46,
+    borderRadius: 23,
     justifyContent: 'center',
     paddingHorizontal: 22,
-    paddingVertical: 11,
   },
   findBtnText: {
-    fontSize: 14.5,
-    fontFamily: tf.regular,
+    fontSize: 15,
+    fontFamily: tf.semibold,
   },
 });

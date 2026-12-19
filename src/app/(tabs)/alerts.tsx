@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
-import { Bell, Music2, Plus } from 'lucide-react-native';
+import { Bell, ChevronRight, Plus } from 'lucide-react-native';
 import {
   memo,
   useCallback,
@@ -12,6 +12,7 @@ import {
 import {
   FlatList,
   RefreshControl,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -20,14 +21,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Channel } from 'stream-chat';
 
-import { ElegantBackdrop, GlassSurface } from '@/components/GlassUI';
+import { ElegantBackdrop } from '@/components/GlassUI';
 import {
   ChatsSkeletonCard,
   ConnectionErrorState,
 } from '@/components/LoadingStates';
 import { ScalePressable } from '@/components/ScalePressable';
 import { parseStreamTimestampMs } from '@/features/chat/presenceUtils';
-import { MusicPickerModal } from '@/features/music/MusicPickerModal';
+import { type ChatReminder, fetchMyReminders } from '@/features/chat/remindersService';
 import { StatusComposerModal } from '@/features/status/StatusComposerModal';
 import { StatusViewerModal } from '@/features/status/StatusViewerModal';
 import {
@@ -40,7 +41,7 @@ import {
   getChatClient,
   useStreamChatConnectionState,
 } from '@/services/stream-chat';
-import { getAvatarColors } from '@/theme/avatarTints';
+import { getAvatarColors, getInitials } from '@/theme/avatarTints';
 import { useTheme } from '@/theme/useTheme';
 import { fonts as tf } from '@/theme/tokens';
 
@@ -167,25 +168,30 @@ function buildNotificationFromChannel(
   };
 }
 
+/** "Just now", "12 min ago", "3 h ago", "Yesterday". */
+function formatStatusAge(iso: string): string {
+  const ms = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 60_000) return 'Just now';
+  const mins = Math.floor(ms / 60_000);
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return 'Yesterday';
+}
+
 const NotificationAvatar = memo(function NotificationAvatar({
   id,
   name,
   image,
-  bg,
 }: {
   id: string;
   name: string;
   image: string | null;
-  bg: string;
 }) {
   const [failed, setFailed] = useState(false);
   const { isDark, fonts } = useTheme();
   const tint = getAvatarColors(name || id, isDark);
-  const words = name.trim().split(/\s+/);
-  const initials =
-    words.length >= 2
-      ? `${words[0][0] ?? ''}${words[1][0] ?? ''}`.toUpperCase()
-      : (name.trim()[0] || 'T').toUpperCase();
+  const initials = getInitials(name || 'T');
 
   return (
     <View style={[styles.avatar, { backgroundColor: tint.bg }]}>
@@ -208,7 +214,7 @@ const NotificationAvatar = memo(function NotificationAvatar({
 export default function AlertsScreen() {
   const navigation = useNavigation();
   const router = useRouter();
-  const { isDark, isGlassTheme, colors, glass, fonts, radius } = useTheme();
+  const { isDark, isGlassTheme, colors, glass, fonts } = useTheme();
   const chatState = useStreamChatConnectionState();
 
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -216,7 +222,7 @@ export default function AlertsScreen() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [viewerGroup, setViewerGroup] = useState<UserStatusGroup | null>(null);
-  const [musicOpen, setMusicOpen] = useState(false);
+  const [reminders, setReminders] = useState<ChatReminder[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -241,6 +247,20 @@ export default function AlertsScreen() {
           ? err.message
           : 'Could not load status updates'
       );
+    }
+  }, []);
+
+  const loadReminders = useCallback(async () => {
+    try {
+      const list = await fetchMyReminders();
+      const cutoff = Date.now() - 60 * 60 * 1000;
+      setReminders(
+        list
+          .filter((r) => !r.completed && Date.parse(r.remindAt) >= cutoff)
+          .sort((x, y) => Date.parse(x.remindAt) - Date.parse(y.remindAt))
+      );
+    } catch {
+      // Reminders are optional on this screen; keep what we had.
     }
   }, []);
 
@@ -294,6 +314,7 @@ export default function AlertsScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadStatuses();
+      void loadReminders();
       if (chatState.status === 'connected') {
         void loadNotifications(false);
       } else if (chatState.status === 'error') {
@@ -305,7 +326,7 @@ export default function AlertsScreen() {
         void loadStatuses();
       }, 12_000);
       return () => clearInterval(poll);
-    }, [chatState.error, chatState.status, loadNotifications, loadStatuses])
+    }, [chatState.error, chatState.status, loadNotifications, loadReminders, loadStatuses])
   );
 
   useEffect(() => {
@@ -380,274 +401,236 @@ export default function AlertsScreen() {
   };
 
   const hasUnread = items.some((item) => item.unread);
-  const avatarBgPalette = isDark
-    ? ['#342B4B', '#27383E', '#2B324B', '#3E2B3D']
-    : ['#F9D5DF', '#D6EFDF', '#D9E4FA', '#E5E1FA'];
-
   const surfaceColor = isGlassTheme ? glass.cardBg : colors.surface;
-  const borderColor = isGlassTheme ? glass.border : colors.line;
+
+  const upcomingReminders = useMemo(() => reminders.slice(0, 3), [reminders]);
+
+  const renderStatusCard = (group: UserStatusGroup) => {
+    const latest = group.items[0];
+    const tint = getAvatarColors(group.userName || group.userId, isDark);
+    const isImage = latest?.mediaType === 'image' && Boolean(latest.mediaUrl);
+    const isText = latest?.mediaType === 'text';
+    const cardBg = isText && latest?.bgColor ? latest.bgColor : tint.bg;
+    const onCard = isImage || (isText && latest?.bgColor) ? '#FFFFFF' : tint.fg;
+    const subOnCard = isImage || (isText && latest?.bgColor) ? 'rgba(255,255,255,0.82)' : tint.fg;
+    const name = group.isMine ? 'My status' : group.userName.split(' ')[0];
+    const when = latest ? formatStatusAge(latest.createdAt) : '';
+
+    return (
+      <ScalePressable
+        key={group.userId}
+        onPress={() => setViewerGroup(group)}
+        scaleTo={0.96}
+        accessibilityRole="button"
+        accessibilityLabel={`View status from ${name}, ${when}`}
+        style={[styles.statusCard, { backgroundColor: cardBg }]}
+      >
+        {isImage && latest?.mediaUrl ? (
+          <>
+            <Image
+              source={{ uri: latest.mediaUrl }}
+              recyclingKey={latest.id}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={150}
+            />
+            <View style={[StyleSheet.absoluteFill, styles.statusScrim]} />
+          </>
+        ) : null}
+
+        <View style={[styles.statusRing, { borderColor: colors.accent }]}>
+          <View style={[styles.statusRingInner, { backgroundColor: '#FFFFFF' }]}>
+            {group.userImage ? (
+              <Image
+                source={{ uri: group.userImage }}
+                recyclingKey={group.userId}
+                style={styles.statusRingImage}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+              />
+            ) : (
+              <Text style={[styles.statusRingText, { color: tint.fg, fontFamily: fonts.bold }]}>
+                {getInitials(group.userName || 'S')}
+              </Text>
+            )}
+          </View>
+        </View>
+
+        {isText && latest?.textContent ? (
+          <Text
+            numberOfLines={3}
+            style={[styles.statusQuote, { color: onCard, fontFamily: fonts.displaySemibold }]}
+          >
+            {latest.textContent}
+          </Text>
+        ) : null}
+
+        <View>
+          <Text numberOfLines={1} style={[styles.statusName, { color: onCard, fontFamily: fonts.semibold }]}>
+            {name}
+          </Text>
+          <Text numberOfLines={1} style={[styles.statusWhen, { color: subOnCard, fontFamily: fonts.regular }]}>
+            {when}
+          </Text>
+        </View>
+      </ScalePressable>
+    );
+  };
 
   const listHeader = (
     <View>
       <View style={styles.appHeader}>
-        <View>
-          <Text
-            style={[
-              styles.pageTitle,
-              { color: colors.text, fontFamily: fonts.display },
-            ]}
-          >
-            Alerts
-          </Text>
-          <Text
-            style={[
-              styles.pageSubtitle,
-              { color: colors.muted, fontFamily: fonts.regular },
-            ]}
-          >
-            Status updates and activity
-          </Text>
-        </View>
-
-        <ScalePressable
-          onPress={() => setMusicOpen(true)}
-          scaleTo={0.95}
-          style={[
-            styles.headerActionPill,
-            {
-              backgroundColor: isGlassTheme ? glass.pillBg : colors.accentSoft,
-              borderColor,
-            },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Open status music library"
+        <Text
+          accessibilityRole="header"
+          style={[styles.pageTitle, { color: colors.text, fontFamily: fonts.display }]}
         >
-          <Music2 size={15} color={colors.accentText} strokeWidth={2.2} />
-          <Text
-            maxFontSizeMultiplier={1.3}
-            style={[
-              styles.headerActionText,
-              { color: colors.accentText, fontFamily: fonts.semibold },
-            ]}
-          >
-            Music
+          Alerts
+        </Text>
+        <ScalePressable
+          disabled={!hasUnread || markingAll}
+          onPress={() => {
+            void handleMarkAllRead();
+          }}
+          scaleTo={0.95}
+          accessibilityRole="button"
+          accessibilityLabel="Mark all notifications read"
+          accessibilityState={{ disabled: !hasUnread || markingAll }}
+          style={[
+            styles.markAllBtn,
+            { backgroundColor: surfaceColor, opacity: hasUnread ? 1 : 0.6 },
+          ]}
+        >
+          <Text style={[styles.markAllText, { color: colors.text, fontFamily: fonts.semibold }]}>
+            {markingAll ? 'Updating…' : 'Mark all read'}
           </Text>
         </ScalePressable>
       </View>
 
-      {/* STATUS SECTION */}
-      <View style={styles.sectionHeaderRow}>
-        <Text
-          style={[
-            styles.sectionCaption,
-            { color: colors.muted, fontFamily: fonts.semibold },
-          ]}
-        >
-          STATUS UPDATES
-        </Text>
+      {/* STATUS */}
+      <Text style={[styles.sectionCaption, { color: colors.muted, fontFamily: fonts.semibold }]}>
+        STATUS
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.statusList}
+      >
         <ScalePressable
           onPress={() => setComposerOpen(true)}
-          hitSlop={8}
+          scaleTo={0.96}
           accessibilityRole="button"
-          accessibilityLabel="Upload new status"
+          accessibilityLabel="Add status: text, photo or video"
+          style={[styles.statusCard, { backgroundColor: colors.ink }]}
+        >
+          <View style={[styles.addStatusIcon, { backgroundColor: colors.spark }]}>
+            <Plus size={18} color={colors.onSpark} strokeWidth={2.2} />
+          </View>
+          <View style={{ gap: 2 }}>
+            <Text style={[styles.addStatusTitle, { color: colors.onInk, fontFamily: fonts.semibold }]}>
+              Add status
+            </Text>
+            <Text
+              style={[
+                styles.addStatusSub,
+                { color: isDark ? '#55555F' : '#B8B8C4', fontFamily: fonts.regular },
+              ]}
+            >
+              Text, photo, video
+            </Text>
+          </View>
+        </ScalePressable>
+        {statusGroups.map(renderStatusCard)}
+      </ScrollView>
+      {statusError && statusGroups.length === 0 ? (
+        <ScalePressable
+          onPress={() => {
+            void loadStatuses();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Retry loading status updates"
+          style={styles.statusErrorRow}
         >
           <Text
             maxFontSizeMultiplier={1.3}
-            style={[
-              styles.sectionLink,
-              { color: colors.accentText, fontFamily: fonts.bold },
-            ]}
+            style={[styles.statusErrorText, { color: colors.muted, fontFamily: fonts.medium }]}
+            numberOfLines={2}
           >
-            + Upload
+            {"Couldn't load statuses. Tap to retry."}
           </Text>
         </ScalePressable>
-      </View>
+      ) : null}
 
-      <GlassSurface style={styles.statusCard} borderRadius={radius.card} elevated={false}>
-        <FlatList
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          data={statusGroups}
-          keyExtractor={(g) => g.userId}
-          contentContainerStyle={styles.statusList}
-          ListHeaderComponent={
-            <ScalePressable
-              onPress={() => setComposerOpen(true)}
-              scaleTo={0.95}
-              style={styles.statusChip}
-              accessibilityRole="button"
-              accessibilityLabel="Add new status"
-            >
-              <View
-                style={[
-                  styles.addStatusRing,
-                  {
-                    backgroundColor: colors.accentSoft,
-                    borderColor: colors.accentText,
-                  },
-                ]}
-              >
-                <Plus size={22} color={colors.accentText} strokeWidth={2.3} />
-              </View>
-              <Text
-                maxFontSizeMultiplier={1.25}
-                style={[
-                  styles.statusName,
-                  { color: colors.text, fontFamily: fonts.semibold },
-                ]}
-                numberOfLines={1}
-              >
-                Add status
-              </Text>
-            </ScalePressable>
-          }
-          renderItem={({ item: group }) => (
-            <ScalePressable
-              onPress={() => setViewerGroup(group)}
-              scaleTo={0.95}
-              style={styles.statusChip}
-              accessibilityRole="button"
-              accessibilityLabel={`View status for ${group.isMine ? 'My status' : group.userName}`}
-            >
-              <View
-                style={[
-                  styles.statusRing,
-                  { borderColor: group.isMine ? colors.accent : colors.online },
-                ]}
-              >
-                {group.items[0]?.mediaType === 'image' && group.items[0].mediaUrl ? (
-                  <Image
-                    source={{ uri: group.items[0].mediaUrl }}
-                    recyclingKey={group.items[0].id}
-                    style={styles.statusAvatar}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                    transition={150}
-                  />
-                ) : group.items[0]?.mediaType === 'text' ? (
-                  <View
-                    style={[
-                      styles.statusAvatarFallback,
-                      { backgroundColor: group.items[0].bgColor || '#5B4EF5' },
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={2}
-                      style={[styles.statusTextPreview, { fontFamily: fonts.bold }]}
-                    >
-                      {group.items[0].textContent || 'Aa'}
+      {/* REMINDERS */}
+      {upcomingReminders.length > 0 ? (
+        <>
+          <Text style={[styles.sectionCaption, { color: colors.muted, fontFamily: fonts.semibold }]}>
+            REMINDERS
+          </Text>
+          <View style={styles.reminderList}>
+            {upcomingReminders.map((r) => {
+              const d = new Date(r.remindAt);
+              const day = d.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase();
+              const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+              return (
+                <ScalePressable
+                  key={r.id}
+                  onPress={() =>
+                    router.push({ pathname: '/chat/[id]', params: { id: r.channelCid } })
+                  }
+                  scaleTo={0.985}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.title}, ${day} ${d.getDate()} at ${time}`}
+                  style={[styles.reminderCard, { backgroundColor: surfaceColor }]}
+                >
+                  <View style={[styles.reminderDate, { backgroundColor: colors.spark }]}>
+                    <Text style={[styles.reminderDay, { color: colors.onSpark, fontFamily: fonts.semibold }]}>
+                      {day}
+                    </Text>
+                    <Text style={[styles.reminderNum, { color: colors.onSpark, fontFamily: fonts.display }]}>
+                      {d.getDate()}
                     </Text>
                   </View>
-                ) : group.userImage ? (
-                  <Image
-                    source={{ uri: group.userImage }}
-                    recyclingKey={group.userId}
-                    style={styles.statusAvatar}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                  />
-                ) : (
-                  <View
-                    style={[
-                      styles.statusAvatarFallback,
-                      { backgroundColor: colors.surfaceStrong },
-                    ]}
-                  >
+                  <View style={styles.reminderText}>
                     <Text
-                      style={[
-                        styles.statusInitial,
-                        { color: colors.text, fontFamily: fonts.bold },
-                      ]}
+                      numberOfLines={1}
+                      style={[styles.reminderTitle, { color: colors.text, fontFamily: fonts.semibold }]}
                     >
-                      {((group.userName || 'S')[0] || 'S').toUpperCase()}
+                      {r.title}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.reminderSub, { color: colors.muted, fontFamily: fonts.regular }]}
+                    >
+                      {r.notes ? `${time} · ${r.notes}` : time}
                     </Text>
                   </View>
-                )}
-              </View>
-              <Text
-                maxFontSizeMultiplier={1.25}
-                style={[
-                  styles.statusName,
-                  { color: colors.text, fontFamily: fonts.semibold },
-                ]}
-                numberOfLines={1}
-              >
-                {group.isMine ? 'My status' : group.userName}
-              </Text>
-            </ScalePressable>
-          )}
-        />
-        {statusError && statusGroups.length === 0 ? (
-          <ScalePressable
-            onPress={() => {
-              void loadStatuses();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Retry loading status updates"
-            style={styles.statusErrorRow}
-          >
-            <Text
-              maxFontSizeMultiplier={1.3}
-              style={[styles.statusErrorText, { color: colors.muted, fontFamily: fonts.medium }]}
-              numberOfLines={2}
-            >
-              {"Couldn't load statuses. Tap to retry."}
-            </Text>
-          </ScalePressable>
-        ) : null}
-      </GlassSurface>
+                  <View style={[styles.reminderGo, { backgroundColor: colors.background }]}>
+                    <ChevronRight size={18} color={colors.text} strokeWidth={2} />
+                  </View>
+                </ScalePressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
 
-      {/* RECENT ALERTS HEADER */}
-      <View style={styles.sectionHeaderRow}>
-        <Text
-          style={[
-            styles.sectionCaption,
-            { color: colors.muted, fontFamily: fonts.semibold },
-          ]}
-        >
-          RECENT ALERTS
-        </Text>
-        {hasUnread ? (
-          <ScalePressable
-            disabled={markingAll}
-            onPress={() => {
-              void handleMarkAllRead();
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Mark all notifications read"
-          >
-            <Text
-              maxFontSizeMultiplier={1.3}
-              style={[
-                styles.sectionLink,
-                { color: colors.accentText, fontFamily: fonts.bold },
-              ]}
-            >
-              {markingAll ? 'Updating…' : 'Mark all read'}
-            </Text>
-          </ScalePressable>
-        ) : null}
-      </View>
+      {/* ACTIVITY */}
+      <Text style={[styles.sectionCaption, { color: colors.muted, fontFamily: fonts.semibold }]}>
+        ACTIVITY
+      </Text>
     </View>
   );
 
+  const data = loading && items.length === 0 ? [] : error && items.length === 0 ? [] : items;
+
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top']}
-    >
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <ElegantBackdrop />
 
       <FlatList
-        data={
-          loading && items.length === 0
-            ? []
-            : error && items.length === 0
-              ? []
-              : items
-        }
+        data={data}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -657,86 +640,62 @@ export default function AlertsScreen() {
             refreshing={refreshing}
             onRefresh={() => {
               void loadStatuses();
+              void loadReminders();
               void loadNotifications(true);
             }}
             tintColor={colors.accentText}
           />
         }
-        ItemSeparatorComponent={() => (
-          <View
-            style={{
-              backgroundColor: surfaceColor,
-              borderLeftWidth: 1,
-              borderRightWidth: 1,
-              borderColor,
-            }}
-          >
-            <View style={[styles.divider, { backgroundColor: colors.line }]} />
-          </View>
-        )}
         renderItem={({ item, index }) => {
           const isFirst = index === 0;
-          const isLast = index === items.length - 1;
-          const unreadBg = isDark
-            ? 'rgba(108, 92, 231, 0.14)'
-            : 'rgba(108, 92, 231, 0.06)';
+          const isLast = index === data.length - 1;
           return (
-            <ScalePressable
-              scaleTo={0.985}
-              onPress={() => {
-                void handleOpenItem(item);
+            <View
+              style={{
+                backgroundColor: surfaceColor,
+                marginHorizontal: 12,
+                borderTopLeftRadius: isFirst ? 28 : 0,
+                borderTopRightRadius: isFirst ? 28 : 0,
+                borderBottomLeftRadius: isLast ? 28 : 0,
+                borderBottomRightRadius: isLast ? 28 : 0,
+                paddingTop: isFirst ? 6 : 0,
+                paddingBottom: isLast ? 6 : 0,
               }}
-              accessibilityRole="button"
-              accessibilityLabel={item.title}
-              style={[
-                styles.row,
-                {
-                  backgroundColor: item.unread ? unreadBg : surfaceColor,
-                  borderColor,
-                  borderLeftWidth: 1,
-                  borderRightWidth: 1,
-                  borderTopWidth: isFirst ? 1 : 0,
-                  borderBottomWidth: isLast ? 1 : 0,
-                  borderTopLeftRadius: isFirst ? radius.card : 0,
-                  borderTopRightRadius: isFirst ? radius.card : 0,
-                  borderBottomLeftRadius: isLast ? radius.card : 0,
-                  borderBottomRightRadius: isLast ? radius.card : 0,
-                },
-              ]}
             >
-              <NotificationAvatar
-                id={item.id}
-                name={item.avatarName}
-                image={item.avatarImage}
-                bg={avatarBgPalette[index % avatarBgPalette.length]}
-              />
-
-              <View style={styles.rowTextWrap}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    {
-                      color: colors.text,
-                      fontFamily: item.unread ? fonts.bold : fonts.medium,
-                    },
-                  ]}
-                  numberOfLines={2}
-                >
-                  {item.title}
-                </Text>
-                {item.timeLabel ? (
+              <ScalePressable
+                scaleTo={0.985}
+                onPress={() => {
+                  void handleOpenItem(item);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}${item.unread ? ', unread' : ''}`}
+                style={styles.row}
+              >
+                <NotificationAvatar id={item.id} name={item.avatarName} image={item.avatarImage} />
+                <View style={styles.rowTextWrap}>
                   <Text
+                    numberOfLines={2}
                     style={[
-                      styles.rowTime,
-                      { color: colors.muted, fontFamily: fonts.regular },
+                      styles.rowTitle,
+                      { color: colors.text, fontFamily: item.unread ? fonts.semibold : fonts.regular },
                     ]}
-                    numberOfLines={1}
                   >
-                    {item.timeLabel}
+                    {item.title}
                   </Text>
+                  {item.timeLabel ? (
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.rowTime, { color: colors.muted, fontFamily: fonts.regular }]}
+                    >
+                      {item.timeLabel}
+                    </Text>
+                  ) : null}
+                </View>
+                {item.unread ? (
+                  <View style={[styles.unreadDot, { backgroundColor: colors.accent }]} />
                 ) : null}
-              </View>
-            </ScalePressable>
+              </ScalePressable>
+            </View>
           );
         }}
         ListEmptyComponent={() => {
@@ -755,56 +714,15 @@ export default function AlertsScreen() {
             );
           }
           return (
-            <GlassSurface style={styles.emptyCard} borderRadius={radius.card} elevated={false}>
-              <View
-                style={[
-                  styles.emptyIconBadge,
-                  {
-                    backgroundColor: colors.accentTint5,
-                    borderColor: colors.accentBorder5,
-                  },
-                ]}
-              >
-                <Bell size={26} color={colors.accentText} strokeWidth={2} />
-              </View>
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  { color: colors.text, fontFamily: fonts.bold },
-                ]}
-              >
-                No alerts yet
+            <View style={[styles.emptyCard, { backgroundColor: surfaceColor }]}>
+              <Bell size={26} color={colors.accentText} strokeWidth={2} />
+              <Text style={[styles.emptyTitle, { color: colors.text, fontFamily: fonts.bold }]}>
+                No activity yet
               </Text>
-              <Text
-                style={[
-                  styles.emptySubtitle,
-                  { color: colors.muted, fontFamily: fonts.regular },
-                ]}
-              >
-                New messages, status updates, and group activity will appear
-                here.
+              <Text style={[styles.emptySubtitle, { color: colors.muted, fontFamily: fonts.regular }]}>
+                New messages and group activity will appear here.
               </Text>
-              <ScalePressable
-                onPress={() => setComposerOpen(true)}
-                style={[
-                  styles.emptyCta,
-                  {
-                    backgroundColor: colors.accent,
-                    borderRadius: radius.button,
-                  },
-                ]}
-              >
-                <Text
-                  maxFontSizeMultiplier={1.3}
-                  style={[
-                    styles.emptyCtaText,
-                    { color: colors.onAccent, fontFamily: fonts.bold },
-                  ]}
-                >
-                  Upload a Status
-                </Text>
-              </ScalePressable>
-            </GlassSurface>
+            </View>
           );
         }}
       />
@@ -835,11 +753,6 @@ export default function AlertsScreen() {
           );
         }}
       />
-
-      <MusicPickerModal
-        visible={musicOpen}
-        onClose={() => setMusicOpen(false)}
-      />
     </SafeAreaView>
   );
 }
@@ -847,197 +760,228 @@ export default function AlertsScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingTop: 14,
+    paddingBottom: 120,
   },
   appHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 18,
-    gap: 10,
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
   },
   pageTitle: {
     fontSize: 34,
-    letterSpacing: -0.6,
+    lineHeight: 38,
+    letterSpacing: -0.7,
     includeFontPadding: false,
-    fontFamily: tf.regular,
+    fontFamily: tf.display,
   },
-  pageSubtitle: {
-    fontSize: 14,
-    marginTop: 4,
-    includeFontPadding: false,
-    fontFamily: tf.regular,
-  },
-  headerActionPill: {
-    minHeight: 40,
-    paddingHorizontal: 13,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
+  markAllBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
   },
-  headerActionText: {
-    fontSize: 13.5,
+  markAllText: {
+    fontSize: 13,
     includeFontPadding: false,
-    fontFamily: tf.regular,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 2,
-    marginBottom: 9,
+    fontFamily: tf.semibold,
   },
   sectionCaption: {
-    fontSize: 12,
-    letterSpacing: 0.9,
+    fontSize: 13,
+    letterSpacing: 0.5,
+    marginTop: 22,
+    marginBottom: 10,
+    marginHorizontal: 20,
     includeFontPadding: false,
-    fontFamily: tf.regular,
-  },
-  sectionLink: {
-    fontSize: 13.5,
-    includeFontPadding: false,
-    fontFamily: tf.regular,
-  },
-  statusCard: {
-    paddingVertical: 12,
-    marginBottom: 20,
+    fontFamily: tf.semibold,
   },
   statusList: {
-    paddingHorizontal: 12,
-    gap: 12,
+    gap: 10,
+    paddingHorizontal: 20,
   },
-  statusChip: {
-    width: 66,
-    alignItems: 'center',
-    gap: 6,
+  statusCard: {
+    width: 108,
+    height: 164,
+    borderRadius: 22,
+    padding: 12,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
   },
-  addStatusRing: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
+  statusScrim: {
+    backgroundColor: 'rgba(17,17,22,0.32)',
+  },
+  addStatusIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  addStatusTitle: {
+    fontSize: 14,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
+  },
+  addStatusSub: {
+    fontSize: 11,
+    includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   statusRing: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2.5,
-    padding: 2.5,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 2,
+    padding: 2,
+  },
+  statusRingInner: {
+    flex: 1,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  statusAvatar: {
+  statusRingImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 26,
   },
-  statusAvatarFallback: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statusInitial: { fontSize: 18, fontFamily: tf.regular },
-  statusTextPreview: {
-    color: '#FFFFFF',
+  statusRingText: {
     fontSize: 10,
-    lineHeight: 12,
-    textAlign: 'center',
-    paddingHorizontal: 4,
+    includeFontPadding: false,
+    fontFamily: tf.bold,
+  },
+  statusQuote: {
+    fontSize: 15,
+    lineHeight: 19,
+    includeFontPadding: false,
+    fontFamily: tf.displaySemibold,
+  },
+  statusName: {
+    fontSize: 13,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
+  },
+  statusWhen: {
+    fontSize: 11,
+    marginTop: 1,
+    includeFontPadding: false,
     fontFamily: tf.regular,
   },
   statusErrorRow: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
+    marginTop: 10,
+    marginHorizontal: 20,
+    minHeight: 32,
+    justifyContent: 'center',
   },
   statusErrorText: { fontSize: 13, fontFamily: tf.regular },
-  statusName: {
-    fontSize: 12,
-    textAlign: 'center',
+  reminderList: {
+    gap: 10,
+    marginHorizontal: 16,
+  },
+  reminderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 24,
+  },
+  reminderDate: {
+    width: 52,
+    height: 56,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderDay: {
+    fontSize: 11,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
+  },
+  reminderNum: {
+    fontSize: 20,
+    lineHeight: 22,
+    includeFontPadding: false,
+    fontFamily: tf.display,
+  },
+  reminderText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  reminderTitle: {
+    fontSize: 15,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
+  },
+  reminderSub: {
+    fontSize: 13,
     includeFontPadding: false,
     fontFamily: tf.regular,
+  },
+  reminderGo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    minHeight: 68,
-    gap: 13,
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    minHeight: 62,
   },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   avatarImage: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
   },
   avatarText: {
-    fontSize: 16,
-    fontFamily: tf.bold,
+    fontSize: 14,
+    fontFamily: tf.semibold,
   },
-  rowTextWrap: { flex: 1 },
+  rowTextWrap: { flex: 1, minWidth: 0, gap: 2 },
   rowTitle: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 19,
     includeFontPadding: false,
     fontFamily: tf.regular,
   },
   rowTime: {
-    fontSize: 12.5,
-    marginTop: 3,
+    fontSize: 12,
     includeFontPadding: false,
     fontFamily: tf.regular,
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 73,
+  unreadDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
   },
   emptyCard: {
+    marginHorizontal: 12,
+    borderRadius: 28,
+    alignItems: 'center',
     paddingVertical: 32,
     paddingHorizontal: 24,
-    alignItems: 'center',
     gap: 8,
   },
-  emptyIconBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  emptyTitle: { fontSize: 17, marginTop: 4, fontFamily: tf.regular },
+  emptyTitle: { fontSize: 17, marginTop: 4, fontFamily: tf.bold },
   emptySubtitle: {
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
-    marginBottom: 8,
-    fontFamily: tf.regular,
-  },
-  emptyCta: {
-    minHeight: 44,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyCtaText: {
-    fontSize: 14.5,
     fontFamily: tf.regular,
   },
 });

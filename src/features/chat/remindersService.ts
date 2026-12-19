@@ -28,6 +28,19 @@ export async function fetchChannelReminders(
   return Array.isArray(data.reminders) ? data.reminders : [];
 }
 
+/** Every reminder the signed-in user created, across all chats. */
+export async function fetchMyReminders(): Promise<ChatReminder[]> {
+  const data = await fetchAuthenticatedBackend<{
+    reminders?: ChatReminder[];
+    error?: string;
+  }>('/reminders', {
+    method: 'GET',
+    fallbackError: 'Could not load reminders',
+  });
+
+  return Array.isArray(data.reminders) ? data.reminders : [];
+}
+
 export async function createChatReminder(params: {
   channelCid: string;
   reminderType: ReminderType;

@@ -7,7 +7,7 @@ import {
   PhoneCall,
   Video,
 } from 'lucide-react-native';
-import { memo, useLayoutEffect, useState } from 'react';
+import { memo, useLayoutEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   RefreshControl,
@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ElegantBackdrop, GlassSurface } from '@/components/GlassUI';
+import { ElegantBackdrop } from '@/components/GlassUI';
 import {
   ChatsSkeletonCard,
   ConnectionErrorState,
@@ -30,7 +30,7 @@ import {
   type CallHistoryItem,
   useCallHistory,
 } from '../../features/calls/useCallHistory';
-import { getAvatarColors } from '../../theme/avatarTints';
+import { getAvatarColors, getInitials } from '../../theme/avatarTints';
 import { useTheme } from '../../theme/useTheme';
 import { fonts as tf } from '@/theme/tokens';
 
@@ -48,7 +48,7 @@ const CallHistoryAvatar = memo(function CallHistoryAvatar({
   const [imageFailed, setImageFailed] = useState(false);
   const { isDark, fonts } = useTheme();
   const tint = getAvatarColors(name || id, isDark);
-  const initial = (name.trim()[0] || 'T').toUpperCase();
+  const initial = getInitials(name || 'T');
   const showImage = Boolean(image) && !imageFailed;
 
   return (
@@ -69,45 +69,34 @@ const CallHistoryAvatar = memo(function CallHistoryAvatar({
   );
 });
 
+function callMeta(item: CallHistoryItem): string {
+  const kind = item.isVideo ? 'video' : 'voice';
+  const lead = item.missed
+    ? `Missed ${kind}`
+    : item.isGroup
+      ? `Group ${kind}`
+      : `${item.direction === 'outgoing' ? 'Outgoing' : 'Incoming'} ${kind}`;
+  return [lead, item.durationLabel, item.timeLabel].filter(Boolean).join(' · ');
+}
+
 const CallHistoryRow = memo(function CallHistoryRow({
   item,
-  surfaceBg,
-  borderColor,
-  radiusPx,
-  isFirst,
-  isLast,
   onCallBack,
 }: {
   item: CallHistoryItem;
-  surfaceBg: string;
-  borderColor: string;
-  radiusPx: number;
-  isFirst: boolean;
-  isLast: boolean;
   onCallBack: (item: CallHistoryItem) => void;
 }) {
   const { colors, fonts } = useTheme();
-  const DirectionIcon =
-    item.direction === 'outgoing' ? ArrowUpRight : ArrowDownLeft;
+  const outgoing = item.direction === 'outgoing' && !item.missed;
+  const DirectionIcon = outgoing ? ArrowUpRight : ArrowDownLeft;
+  const arrowColor = item.missed
+    ? colors.danger
+    : outgoing
+      ? colors.accentText
+      : colors.onlineText;
 
   return (
-    <View
-      style={[
-        styles.row,
-        {
-          backgroundColor: surfaceBg,
-          borderColor,
-          borderLeftWidth: 1,
-          borderRightWidth: 1,
-          borderTopWidth: isFirst ? 1 : 0,
-          borderBottomWidth: isLast ? 1 : 0,
-          borderTopLeftRadius: isFirst ? radiusPx : 0,
-          borderTopRightRadius: isFirst ? radiusPx : 0,
-          borderBottomLeftRadius: isLast ? radiusPx : 0,
-          borderBottomRightRadius: isLast ? radiusPx : 0,
-        },
-      ]}
-    >
+    <View style={styles.row}>
       <CallHistoryAvatar
         id={item.cid}
         name={item.peerName}
@@ -119,25 +108,19 @@ const CallHistoryRow = memo(function CallHistoryRow({
         <Text
           style={[
             styles.peerName,
-            { color: colors.text, fontFamily: fonts.bold },
+            { color: item.missed ? colors.danger : colors.text, fontFamily: fonts.semibold },
           ]}
           numberOfLines={1}
         >
           {item.peerName}
         </Text>
-
         <View style={styles.metaRow}>
-          <DirectionIcon size={14} color={colors.muted} strokeWidth={2.1} />
+          <DirectionIcon size={14} color={arrowColor} strokeWidth={2.2} />
           <Text
-            style={[
-              styles.metaText,
-              { color: colors.muted, fontFamily: fonts.regular },
-            ]}
+            style={[styles.metaText, { color: colors.muted, fontFamily: fonts.regular }]}
             numberOfLines={1}
           >
-            {item.direction === 'outgoing' ? 'Outgoing' : 'Incoming'} ·{' '}
-            {item.isVideo ? 'Video' : 'Voice'}
-            {item.timeLabel ? ` · ${item.timeLabel}` : ''}
+            {callMeta(item)}
           </Text>
         </View>
       </View>
@@ -148,12 +131,12 @@ const CallHistoryRow = memo(function CallHistoryRow({
           scaleTo={0.93}
           style={[styles.callBackBtn, { backgroundColor: colors.accentSoft }]}
           accessibilityRole="button"
-          accessibilityLabel={`Call ${item.peerName}`}
+          accessibilityLabel={`${item.isVideo ? 'Video call' : 'Voice call'} ${item.peerName}`}
         >
           {item.isVideo ? (
-            <Video size={18} color={colors.accentText} strokeWidth={2.1} />
+            <Video size={19} color={colors.accentText} strokeWidth={2} />
           ) : (
-            <Phone size={18} color={colors.accentText} strokeWidth={2.1} />
+            <Phone size={18} color={colors.accentText} strokeWidth={2} />
           )}
         </ScalePressable>
       ) : null}
@@ -166,6 +149,11 @@ export default function CallsTabScreen() {
   const router = useRouter();
   const { isDark, isGlassTheme, colors, glass, fonts, radius } = useTheme();
   const { calls, loading, refreshing, error, refresh } = useCallHistory();
+  const [filter, setFilter] = useState<'all' | 'missed'>('all');
+  const shown = useMemo(
+    () => (filter === 'missed' ? calls.filter((c) => c.missed) : calls),
+    [calls, filter]
+  );
   const { startOneToOneCall } = useCallCoordinator();
 
   useLayoutEffect(() => {
@@ -185,27 +173,45 @@ export default function CallsTabScreen() {
   };
 
   const surfaceColor = isGlassTheme ? glass.cardBg : colors.surface;
-  const borderColor = isGlassTheme ? glass.border : colors.line;
 
   const listHeader = (
     <View>
       <View style={styles.header}>
         <Text
-          style={[
-            styles.pageTitle,
-            { color: colors.text, fontFamily: fonts.display },
-          ]}
+          accessibilityRole="header"
+          style={[styles.pageTitle, { color: colors.text, fontFamily: fonts.display }]}
         >
           Calls
         </Text>
-        <Text
-          style={[
-            styles.pageSubtitle,
-            { color: colors.muted, fontFamily: fonts.regular },
-          ]}
+        <View
+          accessibilityRole="tablist"
+          style={[styles.segment, { backgroundColor: surfaceColor }]}
         >
-          Recent voice, video, and group calls
-        </Text>
+          {(['all', 'missed'] as const).map((key) => {
+            const active = filter === key;
+            return (
+              <ScalePressable
+                key={key}
+                onPress={() => setFilter(key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={[styles.segBtn, active && { backgroundColor: colors.ink }]}
+              >
+                <Text
+                  style={[
+                    styles.segText,
+                    {
+                      color: active ? colors.onInk : colors.muted,
+                      fontFamily: active ? fonts.semibold : fonts.medium,
+                    },
+                  ]}
+                >
+                  {key === 'all' ? 'All' : 'Missed'}
+                </Text>
+              </ScalePressable>
+            );
+          })}
+        </View>
       </View>
 
       {error && calls.length > 0 ? (
@@ -244,6 +250,11 @@ export default function CallsTabScreen() {
           </ScalePressable>
         </View>
       ) : null}
+      {shown.length > 0 ? (
+        <Text style={[styles.sectionLabel, { color: colors.muted, fontFamily: fonts.semibold }]}>
+          RECENT
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -261,7 +272,7 @@ export default function CallsTabScreen() {
             ? []
             : error && calls.length === 0
               ? []
-              : calls
+              : shown
         }
         keyExtractor={(item) => item.cid}
         showsVerticalScrollIndicator={false}
@@ -276,31 +287,26 @@ export default function CallsTabScreen() {
             tintColor={colors.accentText}
           />
         }
-        ItemSeparatorComponent={() => (
-          <View
-            style={{
-              backgroundColor: surfaceColor,
-              borderLeftWidth: 1,
-              borderRightWidth: 1,
-              borderColor,
-            }}
-          >
+        renderItem={({ item, index }) => {
+          const isFirst = index === 0;
+          const isLast = index === shown.length - 1;
+          return (
             <View
-              style={[styles.separator, { backgroundColor: colors.line }]}
-            />
-          </View>
-        )}
-        renderItem={({ item, index }) => (
-          <CallHistoryRow
-            item={item}
-            surfaceBg={surfaceColor}
-            borderColor={borderColor}
-            radiusPx={radius.card}
-            isFirst={index === 0}
-            isLast={index === calls.length - 1}
-            onCallBack={handleCallBack}
-          />
-        )}
+              style={{
+                backgroundColor: surfaceColor,
+                marginHorizontal: 12,
+                borderTopLeftRadius: isFirst ? 28 : 0,
+                borderTopRightRadius: isFirst ? 28 : 0,
+                borderBottomLeftRadius: isLast ? 28 : 0,
+                borderBottomRightRadius: isLast ? 28 : 0,
+                paddingTop: isFirst ? 6 : 0,
+                paddingBottom: isLast ? 6 : 0,
+              }}
+            >
+              <CallHistoryRow item={item} onCallBack={handleCallBack} />
+            </View>
+          );
+        }}
         ListEmptyComponent={() => {
           if (loading && calls.length === 0) {
             return <ChatsSkeletonCard rows={4} />;
@@ -318,7 +324,7 @@ export default function CallsTabScreen() {
             );
           }
           return (
-            <GlassSurface borderRadius={radius.card} style={styles.emptyCard} elevated={false}>
+            <View style={[styles.emptyCard, { backgroundColor: surfaceColor }]}>
               <View
                 style={[
                   styles.emptyIconBadge,
@@ -336,7 +342,7 @@ export default function CallsTabScreen() {
                   { color: colors.text, fontFamily: fonts.bold },
                 ]}
               >
-                No calls yet
+                {filter === 'missed' ? 'No missed calls' : 'No calls yet'}
               </Text>
               <Text
                 style={[
@@ -344,7 +350,9 @@ export default function CallsTabScreen() {
                   { color: colors.muted, fontFamily: fonts.regular },
                 ]}
               >
-                Start a voice, video, or screen-share call with any contact.
+                {filter === 'missed'
+                  ? 'Calls you did not answer will show up here.'
+                  : 'Start a voice, video, or screen-share call with any contact.'}
               </Text>
               <ScalePressable
                 onPress={() => router.push('/contacts/add')}
@@ -352,7 +360,7 @@ export default function CallsTabScreen() {
                   styles.emptyCta,
                   {
                     backgroundColor: colors.accent,
-                    borderRadius: radius.button,
+                    borderRadius: 23,
                   },
                 ]}
               >
@@ -366,7 +374,7 @@ export default function CallsTabScreen() {
                   Find People to Call
                 </Text>
               </ScalePressable>
-            </GlassSurface>
+            </View>
           );
         }}
       />
@@ -379,30 +387,56 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingTop: 14,
+    paddingBottom: 120,
   },
   header: {
-    marginBottom: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginBottom: 4,
+  },
+  segment: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 3,
+    borderRadius: 14,
+  },
+  segBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segText: {
+    fontSize: 14,
+    includeFontPadding: false,
+    fontFamily: tf.medium,
+  },
+  sectionLabel: {
+    fontSize: 13,
+    letterSpacing: 0.5,
+    marginTop: 22,
+    marginBottom: 10,
+    marginHorizontal: 20,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
   },
   pageTitle: {
     fontSize: 34,
-    letterSpacing: -0.6,
+    lineHeight: 38,
+    letterSpacing: -0.7,
     includeFontPadding: false,
-    fontFamily: tf.regular,
-  },
-  pageSubtitle: {
-    fontSize: 14,
-    marginTop: 4,
-    includeFontPadding: false,
-    fontFamily: tf.regular,
+    fontFamily: tf.display,
   },
   errorBanner: {
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    marginBottom: 16,
+    marginTop: 16,
+    marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -418,12 +452,12 @@ const styles = StyleSheet.create({
     fontFamily: tf.regular,
   },
   row: {
-    minHeight: 74,
+    minHeight: 66,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 11,
-    gap: 13,
+    paddingVertical: 9,
+    gap: 12,
   },
   avatar: {
     width: 48,
@@ -448,7 +482,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   peerName: {
-    fontSize: 15.5,
+    fontSize: 16,
     includeFontPadding: false,
     fontFamily: tf.regular,
   },
@@ -470,11 +504,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 75,
-  },
   emptyCard: {
+    marginHorizontal: 12,
+    marginTop: 18,
+    borderRadius: 28,
     alignItems: 'center',
     paddingVertical: 32,
     paddingHorizontal: 24,

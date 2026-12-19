@@ -1,6 +1,6 @@
-import { Lock, PhoneCall, Sparkles } from 'lucide-react-native';
+import { Play } from 'lucide-react-native';
 import React from 'react';
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
+import { StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,18 +14,22 @@ export interface WelcomeScreenProps {
   onLogin: () => void;
 }
 
-/** Brand stage colours stay dark in every theme so the mark reads the same. */
+/** The brand stage stays dark in every theme so the mark reads the same. */
 const STAGE_BG = '#111116';
-const RING = 'rgba(255,255,255,0.07)';
+const CHIP_BG = '#24242D';
+const IRIS = '#5B4EF5';
+const LIME = '#D7F25A';
+const ONLINE = '#21A366';
 
-const FEATURES = [
-  { icon: PhoneCall, label: 'HD calls' },
-  { icon: Sparkles, label: 'Texalo AI' },
-  { icon: Lock, label: 'Private' },
-] as const;
+/** Composition is drawn on a 390-wide stage, like the design board. */
+const STAGE_W = 390;
+const STAGE_H = 410;
+const WAVE = [8, 16, 11, 18, 9, 14];
 
 export function WelcomeScreen({ onRegister, onLogin }: WelcomeScreenProps) {
-  const { colors, fonts, glass, isGlassTheme, elevation, radius } = useTheme();
+  const { colors, fonts, glass, isGlassTheme } = useTheme();
+  const { width } = useWindowDimensions();
+  const scale = Math.min(1, width / STAGE_W);
 
   const sheetBg = isGlassTheme ? glass.cardBg : colors.surface;
 
@@ -33,38 +37,60 @@ export function WelcomeScreen({ onRegister, onLogin }: WelcomeScreenProps) {
     <View style={[st.root, { backgroundColor: STAGE_BG }]}>
       <StatusBar barStyle="light-content" />
 
-      <SafeAreaView style={st.stage} edges={['top']}>
-        <Animated.View entering={FadeInUp.duration(500)} style={st.rings}>
-          <View style={[st.ring, st.ring3]} />
-          <View style={[st.ring, st.ring2]} />
-          <View style={[st.ring, st.ring1]} />
-          <View style={[st.markTile, { backgroundColor: '#1C1C24' }]}>
+      <SafeAreaView style={st.stageWrap} edges={['top']}>
+        <Animated.View
+          entering={FadeInUp.duration(600)}
+          style={[st.stage, { transform: [{ scale }] }]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <View style={st.ringOuter} />
+          <View style={st.ringInner} />
+
+          <View style={st.logo}>
             <TextlioMark
-              size={84}
-              bubble={colors.accent === '#F5F5F7' ? '#6E63FF' : colors.accent}
-              spark={colors.spark}
-              cutout="#1C1C24"
+              size={120}
+              bubble={IRIS}
+              letter="#FFFFFF"
+              spark={LIME}
+              cutout="#18181F"
               accessibilityLabel="Textlio logo"
             />
           </View>
 
-          <View style={[st.floatChip, st.chipLeft]}>
-            <Text style={[st.floatChipText, { fontFamily: fonts.medium }]}>
-              Ready for 5 PM?
-            </Text>
+          <View style={st.wordmark}>
+            <TextlioWordmark size={40} color="#FFFFFF" />
           </View>
-          <View
-            style={[st.floatChip, st.chipRight, { backgroundColor: colors.spark }]}
-          >
-            <Text
-              style={[st.floatChipText, { color: colors.onSpark, fontFamily: fonts.semibold }]}
-            >
-              Joining now ✓✓
+
+          {/* Floating chat moments around the mark */}
+          <View style={[st.chip, st.chipIncoming]}>
+            <View style={st.chipAvatar}>
+              <Text style={[st.chipAvatarText, { fontFamily: fonts.bold }]}>AO</Text>
+            </View>
+            <Text style={[st.chipText, { fontFamily: fonts.regular }]}>See you at 6?</Text>
+          </View>
+
+          <View style={[st.chip, st.chipOutgoing]}>
+            <Text style={[st.chipText, { fontFamily: fonts.regular }]}>On my way</Text>
+          </View>
+
+          <View style={st.voice}>
+            <View style={st.voicePlay}>
+              <Play size={11} color={LIME} fill={LIME} strokeWidth={0} />
+            </View>
+            {WAVE.map((h, i) => (
+              <View key={i} style={[st.voiceBar, { height: h }]} />
+            ))}
+            <Text style={[st.voiceTime, { fontFamily: fonts.semibold }]}>0:42</Text>
+          </View>
+
+          <View style={[st.chip, st.chipCalling]}>
+            <View style={st.callingDot} />
+            <Text style={[st.chipTextSmall, { fontFamily: fonts.regular }]}>
+              Ahmed is calling
             </Text>
           </View>
         </Animated.View>
-
-        <TextlioWordmark size={30} color="#FFFFFF" />
       </SafeAreaView>
 
       <Animated.View
@@ -73,76 +99,50 @@ export function WelcomeScreen({ onRegister, onLogin }: WelcomeScreenProps) {
       >
         <SafeAreaView edges={['bottom']} style={st.sheetInner}>
           <Text
+            accessibilityRole="header"
             maxFontSizeMultiplier={1.3}
             style={[st.headline, { color: colors.text, fontFamily: fonts.display }]}
           >
-            Chats, calls and AI in one place.
+            Chat, call and share in one place.
           </Text>
           <Text
             maxFontSizeMultiplier={1.4}
             style={[st.subhead, { color: colors.muted, fontFamily: fonts.regular }]}
           >
-            Real-time messages, screen sharing, statuses and built-in image and
-            video tools.
+            Messages, voice notes, HD calls and an AI study buddy for everyone you
+            care about.
           </Text>
 
-          <View style={st.featureRow}>
-            {FEATURES.map(({ icon: Icon, label }) => (
-              <View
-                key={label}
-                style={[st.featurePill, { backgroundColor: colors.background }]}
-              >
-                <Icon size={14} color={colors.accentText} strokeWidth={2.2} />
-                <Text
-                  maxFontSizeMultiplier={1.3}
-                  style={[st.featureText, { color: colors.text, fontFamily: fonts.medium }]}
-                >
-                  {label}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={st.ctaGroup}>
-            <ScalePressable
-              onPress={onRegister}
-              accessibilityRole="button"
-              accessibilityLabel="Create a Textlio account"
-              style={[
-                st.primaryBtn,
-                elevation.card,
-                {
-                  backgroundColor: colors.accent,
-                  borderRadius: radius.button,
-                  shadowColor: colors.accent,
-                },
-              ]}
+          <ScalePressable
+            onPress={onRegister}
+            accessibilityRole="button"
+            accessibilityLabel="Create a Textlio account"
+            style={[st.primaryBtn, { backgroundColor: colors.accent }]}
+          >
+            <Text
+              maxFontSizeMultiplier={1.35}
+              style={[st.primaryBtnText, { color: colors.onAccent, fontFamily: fonts.semibold }]}
             >
-              <Text
-                maxFontSizeMultiplier={1.35}
-                style={[st.primaryBtnText, { color: colors.onAccent, fontFamily: fonts.semibold }]}
-              >
-                Get started
-              </Text>
-            </ScalePressable>
+              Create account
+            </Text>
+          </ScalePressable>
 
-            <ScalePressable
-              onPress={onLogin}
-              accessibilityRole="button"
-              accessibilityLabel="Log in to an existing account"
-              style={[
-                st.secondaryBtn,
-                { backgroundColor: colors.background, borderRadius: radius.button },
-              ]}
+          <ScalePressable
+            onPress={onLogin}
+            accessibilityRole="button"
+            accessibilityLabel="I already have an account. Log in"
+            style={st.loginLink}
+          >
+            <Text
+              maxFontSizeMultiplier={1.35}
+              style={[st.loginText, { color: colors.muted, fontFamily: fonts.regular }]}
             >
-              <Text
-                maxFontSizeMultiplier={1.35}
-                style={[st.secondaryBtnText, { color: colors.text, fontFamily: fonts.semibold }]}
-              >
-                I already have an account
+              I already have an account.{' '}
+              <Text style={{ color: colors.accentText, fontFamily: fonts.semibold }}>
+                Log in
               </Text>
-            </ScalePressable>
-          </View>
+            </Text>
+          </ScalePressable>
         </SafeAreaView>
       </Animated.View>
     </View>
@@ -150,60 +150,147 @@ export function WelcomeScreen({ onRegister, onLogin }: WelcomeScreenProps) {
 }
 
 const st = StyleSheet.create({
-  root: {
+  root: { flex: 1 },
+  stageWrap: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   stage: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 22,
-    paddingBottom: 24,
+    width: STAGE_W,
+    height: STAGE_H,
   },
-  rings: {
-    width: 280,
-    height: 280,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ring: {
+  ringOuter: {
     position: 'absolute',
+    left: 25,
+    top: 20,
+    width: 340,
+    height: 340,
+    borderRadius: 170,
     borderWidth: 1,
-    borderColor: RING,
-    borderRadius: 999,
+    borderColor: CHIP_BG,
   },
-  ring1: { width: 168, height: 168 },
-  ring2: { width: 224, height: 224 },
-  ring3: { width: 280, height: 280 },
-  markTile: {
-    width: 120,
-    height: 120,
-    borderRadius: 36,
+  ringInner: {
+    position: 'absolute',
+    left: 75,
+    top: 70,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: '#18181F',
+  },
+  logo: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 120,
+    alignItems: 'center',
+  },
+  wordmark: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 332,
+    alignItems: 'center',
+  },
+  chip: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: CHIP_BG,
+  },
+  chipIncoming: {
+    left: 22,
+    top: 52,
+    gap: 8,
+    borderRadius: 18,
+    borderBottomLeftRadius: 6,
+    paddingVertical: 9,
+    paddingLeft: 9,
+    paddingRight: 12,
+  },
+  chipAvatar: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#FFE7D9',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  floatChip: {
-    position: 'absolute',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: '#24242E',
+  chipAvatarText: {
+    fontSize: 10,
+    color: '#A4471A',
+    includeFontPadding: false,
+    fontFamily: tf.bold,
   },
-  chipLeft: {
-    left: -4,
-    top: 46,
-    borderBottomLeftRadius: 5,
+  chipOutgoing: {
+    right: 22,
+    top: 92,
+    backgroundColor: IRIS,
+    borderRadius: 18,
+    borderBottomRightRadius: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 13,
   },
-  chipRight: {
-    right: -4,
-    bottom: 44,
-    borderBottomRightRadius: 5,
-  },
-  floatChipText: {
-    fontSize: 12.5,
+  chipText: {
+    fontSize: 13,
     color: '#FFFFFF',
     includeFontPadding: false,
     fontFamily: tf.regular,
+  },
+  chipCalling: {
+    right: 20,
+    top: 242,
+    gap: 7,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  callingDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: ONLINE,
+  },
+  chipTextSmall: {
+    fontSize: 12,
+    color: '#FFFFFF',
+    includeFontPadding: false,
+    fontFamily: tf.regular,
+  },
+  voice: {
+    position: 'absolute',
+    left: 18,
+    top: 260,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: LIME,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingLeft: 5,
+    paddingRight: 12,
+  },
+  voicePlay: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#111116',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
+  },
+  voiceBar: {
+    width: 3,
+    borderRadius: 2,
+    backgroundColor: '#111116',
+  },
+  voiceTime: {
+    fontSize: 11,
+    color: '#111116',
+    marginLeft: 6,
+    includeFontPadding: false,
+    fontFamily: tf.semibold,
   },
   sheet: {
     borderTopLeftRadius: 32,
@@ -214,15 +301,15 @@ const st = StyleSheet.create({
     maxWidth: 460,
     alignSelf: 'center',
     paddingHorizontal: 24,
-    paddingTop: 28,
-    paddingBottom: 12,
+    paddingTop: 30,
+    paddingBottom: 16,
   },
   headline: {
     fontSize: 30,
-    lineHeight: 35,
+    lineHeight: 34,
     letterSpacing: -0.6,
     includeFontPadding: false,
-    fontFamily: tf.regular,
+    fontFamily: tf.display,
   },
   subhead: {
     fontSize: 15,
@@ -231,31 +318,10 @@ const st = StyleSheet.create({
     includeFontPadding: false,
     fontFamily: tf.regular,
   },
-  featureRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 18,
-  },
-  featurePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    minHeight: 34,
-    borderRadius: 17,
-  },
-  featureText: {
-    fontSize: 13,
-    includeFontPadding: false,
-    fontFamily: tf.regular,
-  },
-  ctaGroup: {
-    gap: 10,
-    marginTop: 24,
-  },
   primaryBtn: {
-    minHeight: 56,
+    marginTop: 24,
+    height: 54,
+    borderRadius: 27,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
@@ -263,16 +329,18 @@ const st = StyleSheet.create({
   primaryBtnText: {
     fontSize: 16,
     includeFontPadding: false,
-    fontFamily: tf.regular,
+    fontFamily: tf.semibold,
   },
-  secondaryBtn: {
-    minHeight: 54,
-    alignItems: 'center',
+  loginLink: {
+    marginTop: 12,
+    alignSelf: 'center',
+    minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 8,
   },
-  secondaryBtnText: {
-    fontSize: 15.5,
+  loginText: {
+    fontSize: 15,
+    textAlign: 'center',
     includeFontPadding: false,
     fontFamily: tf.regular,
   },
