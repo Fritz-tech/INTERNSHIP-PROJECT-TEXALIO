@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "telegram",
+    "name": "Textlio",
     "slug": "telegram",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,7 +9,12 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.textlio.app",
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.textlio.app",
@@ -19,7 +24,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "web": {
       "output": "server",
@@ -43,7 +49,12 @@
       "stream-chat-expo",
       "expo-font",
       "expo-video",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Textlio to use your microphone to record voice messages."
+        }
+      ],
       "expo-secure-store",
       "expo-dev-client",
       [
@@ -75,6 +86,14 @@
           "cameraPermission": "Allow Textlio to record circular video notes and capture photos.",
           "microphonePermission": "Allow Textlio to record audio with video notes.",
           "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Textlio to access your photos so you can share them in chats and statuses.",
+          "cameraPermission": "Allow Textlio to use your camera to take photos for chats.",
+          "microphonePermission": "Allow Textlio to use your microphone when recording videos."
         }
       ]
     ],
