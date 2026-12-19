@@ -1,0 +1,28 @@
+name: Keep backend alive
+
+# Pings the Textlio backend so its instabox sandbox does not idle-pause.
+# Set the backend address once with:  gh secret set BACKEND_URL
+on:
+  schedule:
+    - cron: '*/10 * * * *' # GitHub may delay scheduled runs by several minutes
+  workflow_dispatch:
+
+concurrency:
+  group: keep-backend-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ping backend
+        env:
+          KEEPALIVE_URL: ${{ secrets.BACKEND_URL }}
+        run: node scripts/keep-alive.mjs --once
