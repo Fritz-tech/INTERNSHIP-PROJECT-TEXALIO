@@ -21,6 +21,7 @@ import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { ElegantBackdrop } from '@/components/GlassUI';
 import { ScalePressable } from '@/components/ScalePressable';
+import { fonts as themeFonts } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export interface SettingsScreenContainerProps {
@@ -352,7 +353,7 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: 1,
+    borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -361,8 +362,11 @@ const s = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
+    fontFamily: themeFonts.display,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.5,
+    includeFontPadding: false,
   },
   sub: {
     fontSize: 15,
@@ -411,7 +415,8 @@ const s = StyleSheet.create({
     marginTop: 4,
   },
   button: {
-    borderRadius: 12,
+    borderRadius: 999,
+    minHeight: 54,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',

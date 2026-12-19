@@ -40,6 +40,7 @@ import {
   getChatClient,
   useStreamChatConnectionState,
 } from '@/services/stream-chat';
+import { getAvatarColors } from '@/theme/avatarTints';
 import { useTheme } from '@/theme/useTheme';
 
 interface NotificationItem {
@@ -177,6 +178,8 @@ const NotificationAvatar = memo(function NotificationAvatar({
   bg: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const { isDark, fonts } = useTheme();
+  const tint = getAvatarColors(name || id, isDark);
   const words = name.trim().split(/\s+/);
   const initials =
     words.length >= 2
@@ -184,7 +187,7 @@ const NotificationAvatar = memo(function NotificationAvatar({
       : (name.trim()[0] || 'T').toUpperCase();
 
   return (
-    <View style={[styles.avatar, { backgroundColor: bg }]}>
+    <View style={[styles.avatar, { backgroundColor: tint.bg }]}>
       {image && !failed ? (
         <Image
           source={{ uri: image }}
@@ -195,7 +198,7 @@ const NotificationAvatar = memo(function NotificationAvatar({
           onError={() => setFailed(true)}
         />
       ) : (
-        <Text style={styles.avatarText}>{initials}</Text>
+        <Text style={[styles.avatarText, { color: tint.fg, fontFamily: fonts.semibold }]}>{initials}</Text>
       )}
     </View>
   );
@@ -383,7 +386,7 @@ export default function AlertsScreen() {
           <Text
             style={[
               styles.pageTitle,
-              { color: colors.text, fontFamily: fonts.bold },
+              { color: colors.text, fontFamily: fonts.display },
             ]}
           >
             Alerts
@@ -805,8 +808,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   pageTitle: {
-    fontSize: 30,
-    letterSpacing: -0.7,
+    fontSize: 34,
+    letterSpacing: -0.6,
     includeFontPadding: false,
   },
   pageSubtitle: {
@@ -916,7 +919,6 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1E1B2E',
   },
   rowTextWrap: { flex: 1 },
   rowTitle: {

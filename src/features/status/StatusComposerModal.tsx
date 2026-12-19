@@ -37,7 +37,7 @@ import {
 } from './statusService';
 
 const BG_PALETTE = [
-  '#6C5CE7',
+  '#5B4EF5',
   '#18181B',
   '#0F766E',
   '#BE185D',

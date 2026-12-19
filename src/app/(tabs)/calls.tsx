@@ -30,6 +30,7 @@ import {
   type CallHistoryItem,
   useCallHistory,
 } from '../../features/calls/useCallHistory';
+import { getAvatarColors } from '../../theme/avatarTints';
 import { useTheme } from '../../theme/useTheme';
 
 const CallHistoryAvatar = memo(function CallHistoryAvatar({
@@ -44,11 +45,13 @@ const CallHistoryAvatar = memo(function CallHistoryAvatar({
   fallbackTint: string;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const { isDark, fonts } = useTheme();
+  const tint = getAvatarColors(name || id, isDark);
   const initial = (name.trim()[0] || 'T').toUpperCase();
   const showImage = Boolean(image) && !imageFailed;
 
   return (
-    <View style={[styles.avatar, { backgroundColor: fallbackTint }]}>
+    <View style={[styles.avatar, { backgroundColor: showImage ? fallbackTint : tint.bg }]}>
       {showImage && image ? (
         <Image
           source={{ uri: image }}
@@ -59,7 +62,7 @@ const CallHistoryAvatar = memo(function CallHistoryAvatar({
           onError={() => setImageFailed(true)}
         />
       ) : (
-        <Text style={styles.avatarText}>{initial}</Text>
+        <Text style={[styles.avatarText, { color: tint.fg, fontFamily: fonts.semibold }]}>{initial}</Text>
       )}
     </View>
   );
@@ -189,7 +192,7 @@ export default function CallsTabScreen() {
         <Text
           style={[
             styles.pageTitle,
-            { color: colors.text, fontFamily: fonts.bold },
+            { color: colors.text, fontFamily: fonts.display },
           ]}
         >
           Calls
@@ -383,8 +386,8 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   pageTitle: {
-    fontSize: 30,
-    letterSpacing: -0.7,
+    fontSize: 34,
+    letterSpacing: -0.6,
     includeFontPadding: false,
   },
   pageSubtitle: {
@@ -431,7 +434,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   avatarText: {
-    color: '#1E1B2E',
     fontSize: 17,
     fontWeight: '700',
   },

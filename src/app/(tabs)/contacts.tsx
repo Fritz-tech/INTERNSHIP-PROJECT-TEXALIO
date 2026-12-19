@@ -46,6 +46,7 @@ import {
   getChatClient,
   useStreamChatConnectionState,
 } from '@/services/stream-chat';
+import { getAvatarColors } from '@/theme/avatarTints';
 import { useTheme } from '@/theme/useTheme';
 
 interface ContactEntry {
@@ -193,10 +194,6 @@ export default function ContactsScreen() {
       .sort((a, b) => Number(b.online) - Number(a.online));
   }, [nowMs, presenceMap, search, users]);
 
-  const avatarPalette = isDark
-    ? ['#342B4B', '#27383E', '#2B324B', '#3E2B3D']
-    : ['#D6EFDF', '#F9D5DF', '#D9E4FA', '#E5E1FA'];
-
   const surfaceColor = isGlassTheme ? glass.cardBg : colors.surface;
   const borderColor = isGlassTheme ? glass.border : colors.line;
 
@@ -206,7 +203,7 @@ export default function ContactsScreen() {
         <Text
           style={[
             styles.title,
-            { color: colors.text, fontFamily: fonts.bold },
+            { color: colors.text, fontFamily: fonts.display },
           ]}
         >
           Contacts
@@ -423,8 +420,7 @@ export default function ContactsScreen() {
                   style={[
                     styles.avatar,
                     {
-                      backgroundColor:
-                        avatarPalette[index % avatarPalette.length],
+                      backgroundColor: getAvatarColors(person.name || person.id, isDark).bg,
                     },
                   ]}
                 >
@@ -437,7 +433,7 @@ export default function ContactsScreen() {
                       cachePolicy="memory-disk"
                     />
                   ) : (
-                    <Text style={styles.avatarInitial}>
+                    <Text style={[styles.avatarInitial, { color: getAvatarColors(person.name || person.id, isDark).fg, fontFamily: fonts.semibold }]}>
                       {(person.name[0] || 'T').toUpperCase()}
                     </Text>
                   )}
@@ -564,8 +560,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   title: {
-    fontSize: 30,
-    letterSpacing: -0.7,
+    fontSize: 34,
+    letterSpacing: -0.6,
     includeFontPadding: false,
   },
   addBtn: {
@@ -583,9 +579,9 @@ const styles = StyleSheet.create({
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: 0,
     paddingHorizontal: 14,
-    height: 44,
+    height: 46,
     gap: 10,
     marginBottom: 14,
   },
@@ -646,7 +642,6 @@ const styles = StyleSheet.create({
   avatarInitial: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#1E1B2E',
   },
   onlineDot: {
     position: 'absolute',

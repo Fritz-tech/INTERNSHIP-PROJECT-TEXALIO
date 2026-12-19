@@ -4,16 +4,24 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ScalePressable } from '@/components/ScalePressable';
 import { type ProfileData } from '@/features/profile/types';
 import {
+  setThemePreference,
   type ThemePreference,
   useThemePreference,
 } from '@/theme/themePreference';
+import {
+  blackElegantColors,
+  darkColors,
+  glassmorphismColors,
+  lightColors,
+  whiteColors,
+  type ThemeColors,
+} from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { ConfirmModal } from './ConfirmModal';
 import { Container, SettingsCard, SettingsRow } from './SettingsList';
 import {
   SettingsAvatar,
-  SettingsLink,
   SettingsScreenContainer,
   SettingsTitle,
 } from './SettingsUI';
@@ -27,6 +35,14 @@ export interface SettingsScreenProps {
   onOpenAccount: () => void;
   onLogout: () => Promise<void>;
 }
+
+const THEME_SWATCHES: { pref: ThemePreference; label: string; palette: ThemeColors }[] = [
+  { pref: 'light', label: 'Light', palette: lightColors },
+  { pref: 'white', label: 'White', palette: whiteColors },
+  { pref: 'dark', label: 'Dark', palette: darkColors },
+  { pref: 'blackElegant', label: 'Black', palette: blackElegantColors },
+  { pref: 'glassmorphism', label: 'Glass', palette: glassmorphismColors },
+];
 
 const THEME_LABELS: Record<ThemePreference, string> = {
   light: 'Light',
@@ -46,7 +62,7 @@ export function SettingsScreen({
   onOpenAccount,
   onLogout,
 }: SettingsScreenProps) {
-  const { colors, glass, isDark, isGlassTheme, fonts, radius } = useTheme();
+  const { colors, glass, isGlassTheme, fonts, radius } = useTheme();
   const themePreference = useThemePreference();
 
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -71,7 +87,7 @@ export function SettingsScreen({
   };
 
   const letter = (user.name.trim()[0] || '?').toUpperCase();
-  const avatarBg = isDark ? colors.surfaceStrong : '#F9D5DF';
+  const cardSurface = isGlassTheme ? glass.cardBg : colors.surface;
   const profileSub = user.isAuthenticated
     ? user.about || user.phone || user.email || 'Hey there!'
     : 'Not signed in';
@@ -85,11 +101,7 @@ export function SettingsScreen({
           scaleTo={0.985}
           style={[
             st.profileCard,
-            {
-              borderRadius: radius.card,
-              backgroundColor: isGlassTheme ? glass.cardBg : colors.surface,
-              borderColor: isGlassTheme ? glass.border : colors.line,
-            },
+            { borderRadius: radius.card + 4, backgroundColor: colors.tabBar },
           ]}
           onPress={onOpenProfile}
           accessibilityRole="button"
@@ -98,15 +110,15 @@ export function SettingsScreen({
           <SettingsAvatar
             letter={letter}
             size={56}
-            bg={avatarBg}
-            color={colors.text}
+            bg={colors.spark}
+            color={colors.onSpark}
             uri={user.photoUri}
           />
           <View style={st.profileTextWrap}>
             <Text
               style={[
                 st.profileName,
-                { color: colors.text, fontFamily: fonts.bold },
+                { color: '#FFFFFF', fontFamily: fonts.semibold },
               ]}
               numberOfLines={1}
             >
@@ -115,15 +127,90 @@ export function SettingsScreen({
             <Text
               style={[
                 st.profileAbout,
-                { color: colors.muted, fontFamily: fonts.regular },
+                { color: '#B8B8C4', fontFamily: fonts.regular },
               ]}
               numberOfLines={1}
             >
               {profileSub}
             </Text>
           </View>
-          <SettingsLink onPress={onOpenProfile}>Profile</SettingsLink>
+          <View style={[st.editPill, { backgroundColor: colors.tabActiveBg }]}>
+            <Text style={[st.editPillText, { color: colors.tabActiveFg, fontFamily: fonts.semibold }]}>
+              Edit
+            </Text>
+          </View>
         </ScalePressable>
+
+        <View style={st.groupGap} />
+
+        <View style={[st.themeCard, { borderRadius: radius.card, backgroundColor: cardSurface }]}>
+          <View style={st.themeHead}>
+            <Text style={[st.themeTitle, { color: colors.text, fontFamily: fonts.semibold }]}>
+              Appearance
+            </Text>
+            <ScalePressable
+              onPress={() => {
+                void setThemePreference('system');
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: themePreference === 'system' }}
+              style={st.systemBtn}
+            >
+              <Text
+                style={{
+                  color: themePreference === 'system' ? colors.accentText : colors.muted,
+                  fontFamily: fonts.medium,
+                  fontSize: 13,
+                }}
+              >
+                {themePreference === 'system' ? 'Following system' : 'Follow system'}
+              </Text>
+            </ScalePressable>
+          </View>
+          <View style={st.swatchRow}>
+            {THEME_SWATCHES.map(({ pref, label, palette }) => {
+              const selected = themePreference === pref;
+              return (
+                <ScalePressable
+                  key={pref}
+                  scaleTo={0.95}
+                  onPress={() => {
+                    void setThemePreference(pref);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label} theme`}
+                  accessibilityState={{ selected }}
+                  style={st.swatchItem}
+                >
+                  <View
+                    style={[
+                      st.swatch,
+                      {
+                        backgroundColor: palette.background,
+                        borderColor: selected ? colors.accent : colors.line,
+                        borderWidth: selected ? 2.5 : 1,
+                      },
+                    ]}
+                  >
+                    <View style={[st.swatchLine, { width: '70%', backgroundColor: palette.bubbleIn === palette.background ? palette.surfaceStrong : palette.bubbleIn }]} />
+                    <View style={[st.swatchLine, { width: '58%', alignSelf: 'flex-end', backgroundColor: palette.accent }]} />
+                    <View style={[st.swatchLine, { width: '48%', backgroundColor: palette.bubbleIn === palette.background ? palette.surfaceStrong : palette.bubbleIn }]} />
+                  </View>
+                  <Text
+                    maxFontSizeMultiplier={1.2}
+                    style={{
+                      color: selected ? colors.accentText : colors.muted,
+                      fontFamily: selected ? fonts.semibold : fonts.medium,
+                      fontSize: 11,
+                    }}
+                  >
+                    {label}
+                  </Text>
+                </ScalePressable>
+              );
+            })}
+          </View>
+        </View>
 
         <View style={st.groupGap} />
 
@@ -189,17 +276,62 @@ const st = StyleSheet.create({
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 16,
+    padding: 16,
+  },
+  editPill: {
+    minHeight: 38,
+    paddingHorizontal: 16,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editPillText: {
+    fontSize: 13,
+  },
+  themeCard: {
     padding: 14,
+    paddingBottom: 12,
+  },
+  themeHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  themeTitle: {
+    fontSize: 15,
+  },
+  systemBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+  },
+  swatchItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+  },
+  swatch: {
+    width: '100%',
+    height: 76,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    gap: 5,
+  },
+  swatchLine: {
+    height: 8,
+    borderRadius: 4,
   },
   profileTextWrap: {
     flex: 1,
     marginHorizontal: 14,
   },
   profileName: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 17,
   },
   profileAbout: {
     fontSize: 14,

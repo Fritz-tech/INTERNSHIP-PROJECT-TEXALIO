@@ -91,6 +91,7 @@ import {
   useChannelMessages,
 } from '../../features/chat/useChannelMessages';
 import { useChannelPeerPresence } from '../../features/chat/useChannelPeerPresence';
+import { getAvatarColors } from '../../theme/avatarTints';
 import { useTheme } from '../../theme/useTheme';
 
 function removeLastGrapheme(text: string): string {
@@ -447,7 +448,7 @@ function MessageBubble({
 
 export default function ChatDetailScreen() {
   const router = useRouter();
-  const { isDark, isBlackElegant, isGlassTheme, colors, glass } = useTheme();
+  const { isDark, isBlackElegant, isGlassTheme, colors, glass, fonts, elevation } = useTheme();
 
   const { id, name, peerId, isGroup: isGroupParam } = useLocalSearchParams<{
     id: string;
@@ -616,6 +617,7 @@ export default function ChatDetailScreen() {
 
   const isGroup = channelInfo.isGroup || isGroupParam === '1';
   const contactName = channelInfo.groupName || name || 'Unknown Contact';
+  const headerAvatar = getAvatarColors(contactName, isDark);
 
   async function handleSendImages() {
     const caption = messageText.trim();
@@ -881,14 +883,11 @@ export default function ChatDetailScreen() {
         <View
           style={[
             styles.header,
-            {
-              backgroundColor: isGlassTheme ? glass.barBg : colors.surface,
-              borderBottomColor: isGlassTheme ? glass.border : colors.line,
-            },
+            { backgroundColor: isGlassTheme ? glass.barBg : colors.background },
           ]}
         >
           <Pressable
-            style={styles.backButton}
+            style={[styles.backButton, { backgroundColor: isGlassTheme ? glass.pillBg : colors.surface }]}
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Back"
@@ -922,7 +921,7 @@ export default function ChatDetailScreen() {
             <View
               style={[
                 styles.avatar,
-                { backgroundColor: colors.accentSoft, overflow: 'hidden' },
+                { backgroundColor: headerAvatar.bg, overflow: 'hidden' },
               ]}
             >
               {!isGroup && peerPresence.peerImage ? (
@@ -932,7 +931,7 @@ export default function ChatDetailScreen() {
                   contentFit="cover"
                 />
               ) : (
-                <Text style={[styles.avatarText, { color: colors.text }]}>
+                <Text style={[styles.avatarText, { color: headerAvatar.fg, fontFamily: fonts.semibold }]}>
                   {contactName.charAt(0).toUpperCase()}
                 </Text>
               )}
@@ -940,7 +939,7 @@ export default function ChatDetailScreen() {
 
             <View style={styles.contactInfo}>
               <Text
-                style={[styles.contactName, { color: colors.text }]}
+                style={[styles.contactName, { color: colors.text, fontFamily: fonts.semibold }]}
                 numberOfLines={1}
               >
                 {contactName}
@@ -956,7 +955,14 @@ export default function ChatDetailScreen() {
                 <Text
                   style={[
                     styles.onlineText,
-                    { color: isPeerTyping ? colors.accentText : colors.muted },
+                    {
+                      color: isPeerTyping
+                        ? colors.accentText
+                        : showOnlineDot
+                          ? colors.onlineText
+                          : colors.muted,
+                      fontFamily: fonts.medium,
+                    },
                   ]}
                   numberOfLines={1}
                 >
@@ -970,27 +976,27 @@ export default function ChatDetailScreen() {
             <>
               <ScalePressable
                 scaleTo={0.94}
-                style={[styles.callButton, { backgroundColor: colors.accentSoft }]}
+                style={[styles.callButton, { backgroundColor: isGlassTheme ? glass.pillBg : colors.surface }]}
                 onPress={() => startCall('Voice')}
                 accessibilityRole="button"
                 accessibilityLabel="Start group voice call"
               >
-                <Phone size={19} color={colors.accentText} strokeWidth={2} />
+                <Phone size={19} color={colors.text} strokeWidth={2} />
               </ScalePressable>
 
               <ScalePressable
                 scaleTo={0.94}
-                style={[styles.callButton, { backgroundColor: colors.accentSoft }]}
+                style={[styles.callButton, { backgroundColor: colors.ink }]}
                 onPress={() => startCall('Video')}
                 accessibilityRole="button"
                 accessibilityLabel="Start group video call"
               >
-                <Video size={19} color={colors.accentText} strokeWidth={2} />
+                <Video size={19} color={colors.onInk} strokeWidth={2} />
               </ScalePressable>
 
               <ScalePressable
                 scaleTo={0.94}
-                style={[styles.callButton, { backgroundColor: colors.accentSoft }]}
+                style={[styles.callButton, { backgroundColor: isGlassTheme ? glass.pillBg : colors.surface }]}
                 onPress={() => {
                   if (id) {
                     router.push({
@@ -1002,29 +1008,29 @@ export default function ChatDetailScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Group info and add members"
               >
-                <Users size={19} color={colors.accentText} strokeWidth={2} />
+                <Users size={19} color={colors.text} strokeWidth={2} />
               </ScalePressable>
             </>
           ) : (
             <>
               <ScalePressable
                 scaleTo={0.94}
-                style={[styles.callButton, { backgroundColor: colors.accentSoft }]}
+                style={[styles.callButton, { backgroundColor: isGlassTheme ? glass.pillBg : colors.surface }]}
                 onPress={() => startCall('Voice')}
                 accessibilityRole="button"
                 accessibilityLabel="Start voice call"
               >
-                <Phone size={19} color={colors.accentText} strokeWidth={2} />
+                <Phone size={19} color={colors.text} strokeWidth={2} />
               </ScalePressable>
 
               <ScalePressable
                 scaleTo={0.94}
-                style={[styles.callButton, { backgroundColor: colors.accentSoft }]}
+                style={[styles.callButton, { backgroundColor: colors.ink }]}
                 onPress={() => startCall('Video')}
                 accessibilityRole="button"
                 accessibilityLabel="Start video call"
               >
-                <Video size={19} color={colors.accentText} strokeWidth={2} />
+                <Video size={19} color={colors.onInk} strokeWidth={2} />
               </ScalePressable>
             </>
           )}
@@ -1036,17 +1042,16 @@ export default function ChatDetailScreen() {
             onPress={() => setShowReminderModal(true)}
             style={[
               styles.reminderStrip,
-              {
-                backgroundColor: colors.surfaceStrong,
-                borderBottomColor: colors.line,
-              },
+              { backgroundColor: isGlassTheme ? glass.cardBg : colors.surface },
             ]}
           >
-            {nextActiveReminder?.reminderType === 'book' ? (
-              <BookOpen size={16} color={colors.accentText} />
-            ) : (
-              <CalendarClock size={16} color={colors.accentText} />
-            )}
+            <View style={[styles.reminderIcon, { backgroundColor: colors.spark }]}>
+              {nextActiveReminder?.reminderType === 'book' ? (
+                <BookOpen size={14} color={colors.onSpark} />
+              ) : (
+                <CalendarClock size={14} color={colors.onSpark} />
+              )}
+            </View>
 
             <Text
               style={[styles.reminderStripText, { color: colors.text }]}
@@ -1295,15 +1300,12 @@ export default function ChatDetailScreen() {
           <View
             style={[
               styles.composer,
-              {
-                backgroundColor: isGlassTheme ? glass.barBg : colors.surface,
-                borderTopColor: isGlassTheme ? glass.border : colors.line,
-              },
+              { backgroundColor: isGlassTheme ? glass.barBg : colors.background },
             ]}
           >
             <ScalePressable
               scaleTo={0.94}
-              style={styles.composerIcon}
+              style={[styles.composerIcon, { backgroundColor: isGlassTheme ? glass.pillBg : colors.surface }]}
               onPress={toggleAttachmentMenu}
               accessibilityRole="button"
               accessibilityLabel={
@@ -1331,8 +1333,9 @@ export default function ChatDetailScreen() {
               style={[
                 styles.messageInput,
                 {
-                  backgroundColor: colors.accentSoft,
+                  backgroundColor: isGlassTheme ? glass.pillBg : colors.surface,
                   color: colors.text,
+                  fontFamily: fonts.regular,
                 },
               ]}
               placeholder="Message"
@@ -1358,7 +1361,7 @@ export default function ChatDetailScreen() {
             {hasSendablePayload ? (
               <ScalePressable
                 scaleTo={0.94}
-                style={[styles.sendButton, { backgroundColor: colors.accent }]}
+                style={[styles.sendButton, elevation.card, { backgroundColor: colors.accent, shadowColor: colors.accent }]}
                 disabled={sending}
                 accessibilityRole="button"
                 accessibilityLabel="Send message"
@@ -1378,7 +1381,7 @@ export default function ChatDetailScreen() {
                   scaleTo={0.94}
                   style={[
                     styles.videoNoteButton,
-                    { backgroundColor: colors.accentSoft },
+                    { backgroundColor: isGlassTheme ? glass.pillBg : colors.surface },
                   ]}
                   disabled={sending}
                   accessibilityRole="button"
@@ -1388,12 +1391,12 @@ export default function ChatDetailScreen() {
                     setShowVideoNoteRecorder(true);
                   }}
                 >
-                  <Video size={19} color={colors.accentText} strokeWidth={2.1} />
+                  <Video size={19} color={colors.text} strokeWidth={2.1} />
                 </ScalePressable>
 
                 <ScalePressable
                   scaleTo={0.94}
-                  style={[styles.sendButton, { backgroundColor: colors.accent }]}
+                  style={[styles.sendButton, elevation.card, { backgroundColor: colors.accent, shadowColor: colors.accent }]}
                   disabled={sending}
                   accessibilityRole="button"
                   accessibilityLabel="Record voice message"
@@ -1428,15 +1431,16 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    gap: 10,
-    borderBottomWidth: 1,
+    paddingHorizontal: 12,
+    paddingTop: 6,
+    paddingBottom: 10,
+    gap: 8,
   },
 
   backButton: {
     width: 44,
     height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1450,27 +1454,27 @@ const styles = StyleSheet.create({
   },
 
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   avatarText: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    includeFontPadding: false,
   },
 
   contactInfo: {
     flex: 1,
     minWidth: 0,
-    gap: 4,
+    gap: 2,
   },
 
   contactName: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    includeFontPadding: false,
   },
 
   onlineRow: {
@@ -1524,10 +1528,20 @@ const styles = StyleSheet.create({
   reminderStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 9,
+    marginHorizontal: 12,
+    marginBottom: 4,
+    minHeight: 44,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    gap: 10,
+  },
+  reminderIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   reminderStripText: {
     flex: 1,
@@ -1549,9 +1563,10 @@ const styles = StyleSheet.create({
   },
 
   messageContent: {
-    padding: 16,
-    gap: 12,
-    paddingBottom: 24,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    gap: 8,
+    paddingBottom: 16,
   },
 
   emptyScrollContent: {
@@ -1582,21 +1597,21 @@ const styles = StyleSheet.create({
   },
 
   messageBubble: {
-    maxWidth: '82%',
-    paddingHorizontal: 15,
-    paddingVertical: 11,
+    maxWidth: '78%',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
 
   incomingBubble: {
     alignSelf: 'flex-start',
-    borderRadius: 18,
-    borderBottomLeftRadius: 5,
+    borderRadius: 22,
+    borderBottomLeftRadius: 6,
   },
 
   outgoingBubble: {
     alignSelf: 'flex-end',
-    borderRadius: 18,
-    borderBottomRightRadius: 5,
+    borderRadius: 22,
+    borderBottomRightRadius: 6,
   },
 
   messageText: {
@@ -1612,7 +1627,7 @@ const styles = StyleSheet.create({
   },
 
   messageMeta: {
-    fontSize: 12,
+    fontSize: 11,
     opacity: 0.9,
   },
 
@@ -1621,19 +1636,19 @@ const styles = StyleSheet.create({
   },
 
   imageMessageBubble: {
-    padding: 6,
+    padding: 5,
     maxWidth: '80%',
   },
 
   singleImageWrapper: {
-    borderRadius: 14,
+    borderRadius: 17,
     overflow: 'hidden',
   },
 
   singleMessageImage: {
-    width: 220,
+    width: 226,
     height: 170,
-    borderRadius: 14,
+    borderRadius: 17,
   },
 
   multiImageGrid: {
@@ -1656,27 +1671,29 @@ const styles = StyleSheet.create({
 
   composer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: 8,
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderTopWidth: 1,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
 
   composerIcon: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   messageInput: {
     flex: 1,
-    minHeight: 46,
-    maxHeight: 100,
+    minHeight: 48,
+    maxHeight: 110,
     borderRadius: 24,
-    paddingHorizontal: 17,
-    paddingVertical: 11,
+    paddingHorizontal: 18,
+    paddingTop: 13,
+    paddingBottom: 13,
     fontSize: 15,
   },
 
@@ -1687,17 +1704,17 @@ const styles = StyleSheet.create({
   },
 
   videoNoteButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   sendButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -16,18 +16,18 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const callColors = {
-  bg: '#1B1836',
-  tile: '#27243F',
-  sheet: '#1E1A38',
+  bg: '#0C0C10',
+  tile: '#1C1C24',
+  sheet: '#16161D',
   glass: 'rgba(255,255,255,0.16)',
-  accent: '#A99BFF',
-  primary: '#6C5CE7',
-  danger: '#DC3F47',
+  accent: '#D7F25A',
+  primary: '#5B4EF5',
+  danger: '#F2445A',
   success: '#1E8E5A',
-  text: '#F4F2FF',
-  textMuted: '#BDB6E8',
+  text: '#FFFFFF',
+  textMuted: '#A3A3B2',
   warning: 'rgba(176,62,100,0.55)',
-  avatarBg: '#D5E3F7',
+  avatarBg: '#E1DDFF',
 } as const;
 
 export type CallButtonVariant =

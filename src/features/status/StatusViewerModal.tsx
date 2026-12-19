@@ -248,7 +248,7 @@ function StatusViewerBody({
           <View
             style={[
               styles.textStage,
-              { backgroundColor: current.bgColor || '#6C5CE7' },
+              { backgroundColor: current.bgColor || '#5B4EF5' },
             ]}
           >
             <Text style={styles.textStageBody}>{current.textContent}</Text>

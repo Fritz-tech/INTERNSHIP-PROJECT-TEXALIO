@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import {
   Archive,
-  ChevronRight,
   Plus,
   Search,
   Sparkles,
@@ -45,32 +44,8 @@ import {
   useChatsDirectory,
 } from '../../features/chat/useChatsDirectory';
 import { openDirectChannel } from '../../services/stream-chat';
+import { getAvatarColors, getInitials } from '../../theme/avatarTints';
 import { useTheme } from '../../theme/useTheme';
-
-const AVATAR_PALETTE = [
-  '#E3DEFA',
-  '#FFE2E5',
-  '#DCF5EA',
-  '#E4EEFF',
-  '#FCEBD2',
-  '#F5E1FF',
-];
-
-function getAvatarTint(seed: string, fallback: string): string {
-  if (!seed) return fallback;
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  }
-  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length] ?? fallback;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'T';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
-}
 
 const UserAvatar = memo(function UserAvatar({
   id,
@@ -80,7 +55,6 @@ const UserAvatar = memo(function UserAvatar({
   size = 52,
   borderColor,
   onlineColor,
-  fallbackTint,
 }: {
   id: string;
   name: string;
@@ -89,11 +63,12 @@ const UserAvatar = memo(function UserAvatar({
   size?: number;
   borderColor: string;
   onlineColor: string;
-  fallbackTint: string;
 }) {
+  const { isDark, fonts } = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(image) && !imageFailed;
   const dotSize = Math.max(12, Math.round(size * 0.25));
+  const tint = getAvatarColors(name || id, isDark);
 
   return (
     <View style={{ width: size, height: size, position: 'relative' }}>
@@ -104,7 +79,7 @@ const UserAvatar = memo(function UserAvatar({
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: getAvatarTint(name, fallbackTint),
+            backgroundColor: tint.bg,
           },
         ]}
       >
@@ -123,9 +98,14 @@ const UserAvatar = memo(function UserAvatar({
           />
         ) : (
           <Text
+            maxFontSizeMultiplier={1.2}
             style={[
               styles.avatarText,
-              { fontSize: Math.max(14, Math.round(size * 0.34)) },
+              {
+                color: tint.fg,
+                fontFamily: fonts.semibold,
+                fontSize: Math.max(14, Math.round(size * 0.33)),
+              },
             ]}
           >
             {getInitials(name)}
@@ -171,16 +151,15 @@ const OnlineUserChip = memo(function OnlineUserChip({
       accessibilityRole="button"
       accessibilityLabel={`Message ${user.name}`}
     >
-      <View style={styles.onlineAvatarWrap}>
+      <View style={[styles.onlineAvatarWrap, { borderColor: colors.accent }]}>
         <UserAvatar
           id={user.id}
           name={user.name}
           image={user.image}
           online={user.online}
-          size={54}
+          size={52}
           borderColor={colors.background}
           onlineColor={colors.online}
-          fallbackTint={colors.surfaceStrong}
         />
         {opening ? (
           <View style={styles.avatarSpinnerOverlay}>
@@ -222,7 +201,9 @@ const ConversationRow = memo(function ConversationRow({
   onPress: (conversation: ConversationItem) => void;
   onLongPress?: (conversation: ConversationItem) => void;
 }) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, isGlassmorphism } = useTheme();
+  const hasUnread = conversation.unreadCount > 0;
+  const edge = isGlassmorphism ? 1 : 0;
 
   return (
     <ScalePressable
@@ -230,20 +211,23 @@ const ConversationRow = memo(function ConversationRow({
       onPress={() => onPress(conversation)}
       onLongPress={() => onLongPress?.(conversation)}
       accessibilityRole="button"
-      accessibilityLabel={`Open conversation with ${conversation.name}`}
+      accessibilityLabel={`Open conversation with ${conversation.name}${hasUnread ? `, ${conversation.unreadCount} unread` : ''}`}
+      accessibilityHint="Long press to archive"
       style={[
         styles.chatRow,
         {
           backgroundColor: surfaceBg,
           borderColor,
-          borderLeftWidth: 1,
-          borderRightWidth: 1,
-          borderTopWidth: isFirst ? 1 : 0,
-          borderBottomWidth: isLast ? 1 : 0,
+          borderLeftWidth: edge,
+          borderRightWidth: edge,
+          borderTopWidth: isFirst ? edge : 0,
+          borderBottomWidth: isLast ? edge : 0,
           borderTopLeftRadius: isFirst ? radiusPx : 0,
           borderTopRightRadius: isFirst ? radiusPx : 0,
           borderBottomLeftRadius: isLast ? radiusPx : 0,
           borderBottomRightRadius: isLast ? radiusPx : 0,
+          paddingTop: isFirst ? 16 : 10,
+          paddingBottom: isLast ? 16 : 10,
         },
       ]}
     >
@@ -252,10 +236,9 @@ const ConversationRow = memo(function ConversationRow({
         name={conversation.name}
         image={conversation.image}
         online={conversation.online}
-        size={50}
+        size={52}
         borderColor={surfaceBg}
         onlineColor={colors.online}
-        fallbackTint={colors.surfaceStrong}
       />
 
       <View style={styles.chatDetails}>
@@ -263,7 +246,7 @@ const ConversationRow = memo(function ConversationRow({
           <Text
             style={[
               styles.chatName,
-              { color: colors.text, fontFamily: fonts.bold },
+              { color: colors.text, fontFamily: fonts.semibold },
             ]}
             numberOfLines={1}
           >
@@ -297,7 +280,11 @@ const ConversationRow = memo(function ConversationRow({
             <Text
               style={[
                 styles.messagePreview,
-                { color: colors.muted, fontFamily: fonts.regular, flex: 1 },
+                {
+                  color: hasUnread ? colors.text : colors.muted,
+                  fontFamily: hasUnread ? fonts.medium : fonts.regular,
+                  flex: 1,
+                },
               ]}
               numberOfLines={1}
             >
@@ -344,7 +331,8 @@ const ConversationRow = memo(function ConversationRow({
 export default function ChatsScreen() {
   const navigation = useNavigation();
   const router = useRouter();
-  const { isDark, isGlassTheme, colors, glass, fonts, radius } = useTheme();
+  const { isDark, isGlassTheme, isGlassmorphism, colors, glass, fonts, radius, typography } =
+    useTheme();
 
   const [search, setSearch] = useState('');
   const [chatFilter, setChatFilter] = useState<'all' | 'unread' | 'groups'>(
@@ -395,6 +383,11 @@ export default function ChatsScreen() {
   const archivedCount = useMemo(
     () => conversations.filter((item) => archivedSet.has(item.cid)).length,
     [archivedSet, conversations]
+  );
+
+  const unreadChatsCount = useMemo(
+    () => activeConversations.filter((item) => item.unreadCount > 0).length,
+    [activeConversations]
   );
 
   const filteredConversations = useMemo(() => {
@@ -482,15 +475,18 @@ export default function ChatsScreen() {
     conversations.length === 0 &&
     onlineUsers.length === 0;
 
+  const showOnlineRail =
+    !showFullError &&
+    ((loading && onlineUsers.length === 0) || filteredOnlineUsers.length > 0);
+
   const listHeader = (
     <View>
       {/* TOP HEADER */}
       <View style={styles.appHeader}>
         <Text
-          style={[
-            styles.pageTitle,
-            { color: colors.text, fontFamily: fonts.bold },
-          ]}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.3}
+          style={[typography.display, { color: colors.text }]}
         >
           Chats
         </Text>
@@ -498,52 +494,22 @@ export default function ChatsScreen() {
         <View style={styles.headerActions}>
           <ScalePressable
             onPress={() => router.push('/ai' as Href)}
-            scaleTo={0.95}
-            style={[
-              styles.headerActionBtn,
-              {
-                backgroundColor: isGlassTheme ? glass.pillBg : colors.accentSoft,
-                borderColor: cardBorder,
-              },
-            ]}
+            scaleTo={0.94}
+            style={[styles.headerIconBtn, { backgroundColor: colors.spark }]}
             accessibilityRole="button"
             accessibilityLabel="Open Texalo AI"
           >
-            <Sparkles size={15} color={colors.accentText} strokeWidth={2.1} />
-            <Text
-              maxFontSizeMultiplier={1.3}
-              style={[
-                styles.headerActionText,
-                { color: colors.accentText, fontFamily: fonts.semibold },
-              ]}
-            >
-              Texalo AI
-            </Text>
+            <Sparkles size={20} color={colors.onSpark} strokeWidth={2} />
           </ScalePressable>
 
           <ScalePressable
             onPress={() => router.push('/groups/create')}
-            scaleTo={0.95}
-            style={[
-              styles.headerActionBtn,
-              {
-                backgroundColor: colors.accent,
-                borderColor: colors.accent,
-              },
-            ]}
+            scaleTo={0.94}
+            style={[styles.headerIconBtn, { backgroundColor: colors.ink }]}
             accessibilityRole="button"
             accessibilityLabel="New group chat"
           >
-            <Plus size={16} color={colors.onAccent} strokeWidth={2.4} />
-            <Text
-              maxFontSizeMultiplier={1.3}
-              style={[
-                styles.headerActionText,
-                { color: colors.onAccent, fontFamily: fonts.semibold },
-              ]}
-            >
-              Group
-            </Text>
+            <Plus size={21} color={colors.onInk} strokeWidth={2.2} />
           </ScalePressable>
         </View>
       </View>
@@ -555,21 +521,23 @@ export default function ChatsScreen() {
           {
             backgroundColor: cardSurface,
             borderColor: cardBorder,
+            borderWidth: isGlassmorphism ? 1 : 0,
             borderRadius: radius.md,
           },
         ]}
       >
-        <Search size={17} color={colors.muted} />
+        <Search size={18} color={colors.muted} />
         <TextInput
           style={[
             styles.searchInput,
             { color: colors.text, fontFamily: fonts.regular },
           ]}
-          placeholder="Search people or messages"
+          placeholder="Search chats, people, messages"
           placeholderTextColor={colors.muted}
           value={search}
           onChangeText={setSearch}
           returnKeyType="search"
+          accessibilityLabel="Search chats"
         />
         {search.length > 0 ? (
           <ScalePressable
@@ -582,6 +550,35 @@ export default function ChatsScreen() {
           </ScalePressable>
         ) : null}
       </View>
+
+      {/* ONLINE RAIL */}
+      {showOnlineRail ? (
+        <View style={styles.section}>
+          {loading && onlineUsers.length === 0 ? (
+            <GlassSurface borderRadius={radius.md} style={styles.inlineStateCard}>
+              <ActivityIndicator size="small" color={colors.accentText} />
+              <Text style={[styles.inlineStateText, { color: colors.muted }]}>
+                Checking who is online...
+              </Text>
+            </GlassSurface>
+          ) : (
+            <FlatList
+              horizontal
+              data={filteredOnlineUsers}
+              keyExtractor={(item) => item.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.onlineListContent}
+              renderItem={({ item }) => (
+                <OnlineUserChip
+                  user={item}
+                  opening={openingUserId === item.id}
+                  onPress={handleOpenOnlineUser}
+                />
+              )}
+            />
+          )}
+        </View>
+      ) : null}
 
       {/* FILTER BAR */}
       <ScrollView
@@ -596,6 +593,7 @@ export default function ChatsScreen() {
         />
         <FilterChip
           label="Unread"
+          count={unreadChatsCount}
           selected={chatFilter === 'unread'}
           onPress={() => setChatFilter('unread')}
         />
@@ -604,45 +602,13 @@ export default function ChatsScreen() {
           selected={chatFilter === 'groups'}
           onPress={() => setChatFilter('groups')}
         />
+        <FilterChip
+          label={archivedCount > 0 ? `Archived ${archivedCount}` : 'Archived'}
+          icon={Archive}
+          selected={false}
+          onPress={() => router.push('/chats/archived')}
+        />
       </ScrollView>
-
-      {/* ARCHIVED BANNER */}
-      <ScalePressable
-        onPress={() => router.push('/chats/archived')}
-        scaleTo={0.985}
-        style={[
-          styles.archivedRow,
-          {
-            backgroundColor: cardSurface,
-            borderColor: cardBorder,
-            borderRadius: radius.md,
-          },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Open archived chats"
-      >
-        <Archive size={17} color={colors.accentText} strokeWidth={2} />
-        <Text
-          style={[
-            styles.archivedLabel,
-            { color: colors.text, fontFamily: fonts.semibold },
-          ]}
-        >
-          Archived
-        </Text>
-        {archivedCount > 0 ? (
-          <Text
-            maxFontSizeMultiplier={1.3}
-            style={[
-              styles.archivedCount,
-              { color: colors.accentText, fontFamily: fonts.semibold },
-            ]}
-          >
-            {archivedCount}
-          </Text>
-        ) : null}
-        <ChevronRight size={16} color={colors.muted} />
-      </ScalePressable>
 
       {/* INLINE ERROR BANNER */}
       {displayError && !showFullError ? (
@@ -670,6 +636,8 @@ export default function ChatsScreen() {
               setActionError(null);
               void refresh();
             }}
+            accessibilityRole="button"
+            style={styles.retryBtn}
           >
             <Text
               maxFontSizeMultiplier={1.3}
@@ -682,65 +650,6 @@ export default function ChatsScreen() {
             </Text>
           </ScalePressable>
         </View>
-      ) : null}
-
-      {/* ONLINE STRIP */}
-      {!showFullError ? (
-        <View style={styles.section}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              { color: colors.muted, fontFamily: fonts.semibold },
-            ]}
-          >
-            {onlineUsers.length > 0
-              ? `ONLINE (${filteredOnlineUsers.length})`
-              : 'ONLINE'}
-          </Text>
-
-          {loading && onlineUsers.length === 0 ? (
-            <GlassSurface borderRadius={radius.md} style={styles.inlineStateCard} elevated={false}>
-              <ActivityIndicator size="small" color={colors.accentText} />
-              <Text style={[styles.inlineStateText, { color: colors.muted }]}>
-                Checking online users...
-              </Text>
-            </GlassSurface>
-          ) : filteredOnlineUsers.length > 0 ? (
-            <FlatList
-              horizontal
-              data={filteredOnlineUsers}
-              keyExtractor={(item) => item.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.onlineListContent}
-              renderItem={({ item }) => (
-                <OnlineUserChip
-                  user={item}
-                  opening={openingUserId === item.id}
-                  onPress={handleOpenOnlineUser}
-                />
-              )}
-            />
-          ) : (
-            <GlassSurface borderRadius={radius.md} style={styles.inlineStateCard} elevated={false}>
-              <Text style={[styles.inlineStateText, { color: colors.muted }]}>
-                {trimmedQuery && onlineUsers.length > 0
-                  ? `No online users match "${search.trim()}".`
-                  : 'No other users online right now.'}
-              </Text>
-            </GlassSurface>
-          )}
-        </View>
-      ) : null}
-
-      {!showFullError ? (
-        <Text
-          style={[
-            styles.sectionTitle,
-            { color: colors.muted, fontFamily: fonts.semibold },
-          ]}
-        >
-          MESSAGES
-        </Text>
       ) : null}
     </View>
   );
@@ -771,20 +680,6 @@ export default function ChatsScreen() {
             tintColor={colors.accentText}
           />
         }
-        ItemSeparatorComponent={() => (
-          <View
-            style={{
-              backgroundColor: cardSurface,
-              borderLeftWidth: 1,
-              borderRightWidth: 1,
-              borderColor: cardBorder,
-            }}
-          >
-            <View
-              style={[styles.separator, { backgroundColor: colors.line }]}
-            />
-          </View>
-        )}
         renderItem={({ item, index }) => (
           <ConversationRow
             conversation={item}
@@ -817,7 +712,7 @@ export default function ChatsScreen() {
           }
 
           return (
-            <GlassSurface borderRadius={radius.card} style={styles.emptyCard} elevated={false}>
+            <GlassSurface borderRadius={radius.card} style={styles.emptyCard}>
               <Text
                 style={[
                   styles.emptyTitle,
@@ -861,46 +756,35 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingTop: 14,
+    paddingBottom: 20,
   },
   appHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 18,
+    paddingHorizontal: 4,
     gap: 10,
-  },
-  pageTitle: {
-    fontSize: 30,
-    letterSpacing: -0.7,
-    includeFontPadding: false,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
-  headerActionBtn: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
+  headerIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
-    gap: 6,
-  },
-  headerActionText: {
-    fontSize: 13.5,
-    includeFontPadding: false,
+    justifyContent: 'center',
   },
   searchContainer: {
-    height: 44,
-    borderWidth: 1,
+    height: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    marginBottom: 12,
+    paddingHorizontal: 16,
+    marginBottom: 16,
     gap: 10,
   },
   searchInput: {
@@ -918,25 +802,12 @@ const styles = StyleSheet.create({
   filterChipsRow: {
     flexDirection: 'row',
     gap: 8,
-    paddingBottom: 12,
+    paddingBottom: 16,
   },
-  archivedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    minHeight: 46,
-    gap: 11,
-    marginBottom: 16,
-  },
-  archivedLabel: {
-    flex: 1,
-    fontSize: 15,
-    includeFontPadding: false,
-  },
-  archivedCount: {
-    fontSize: 13.5,
-    includeFontPadding: false,
+  retryBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
   errorBanner: {
     borderWidth: 1,
@@ -956,30 +827,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   section: {
-    marginBottom: 18,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    letterSpacing: 0.9,
-    marginLeft: 2,
-    marginBottom: 10,
-    includeFontPadding: false,
+    marginBottom: 16,
   },
   onlineListContent: {
     paddingVertical: 2,
-    gap: 12,
+    paddingHorizontal: 4,
+    gap: 14,
   },
   onlineUserItem: {
-    width: 68,
+    width: 64,
     alignItems: 'center',
     gap: 6,
   },
   onlineAvatarWrap: {
     position: 'relative',
+    padding: 3,
+    borderWidth: 2.5,
+    borderRadius: 999,
   },
   avatarSpinnerOverlay: {
     ...StyleSheet.absoluteFill,
-    borderRadius: 27,
+    borderRadius: 999,
     backgroundColor: 'rgba(30, 27, 46, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1000,11 +868,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   chatRow: {
-    minHeight: 74,
+    minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     gap: 12,
   },
   avatar: {
@@ -1014,8 +882,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarText: {
-    color: '#1E1B2E',
-    fontWeight: '700',
+    includeFontPadding: false,
   },
   onlineDot: {
     position: 'absolute',
@@ -1036,7 +903,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chatName: {
-    fontSize: 15.5,
+    fontSize: 16,
     flex: 1,
     includeFontPadding: false,
   },
@@ -1054,7 +921,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   messagePreview: {
-    fontSize: 13.5,
+    fontSize: 14,
     includeFontPadding: false,
   },
   participantStatus: {
@@ -1067,20 +934,16 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   unreadBadge: {
-    minWidth: 20,
-    height: 20,
+    minWidth: 22,
+    height: 22,
     paddingHorizontal: 6,
-    borderRadius: 10,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   unreadText: {
     fontSize: 11.5,
     includeFontPadding: false,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 76,
   },
   emptyCard: {
     alignItems: 'center',

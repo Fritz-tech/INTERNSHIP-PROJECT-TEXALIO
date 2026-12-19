@@ -41,7 +41,7 @@ export function SettingsCard({
   style?: StyleProp<ViewStyle>;
   dividerInset?: number;
 }) {
-  const { colors, glass, isGlassTheme, radius } = useTheme();
+  const { colors, glass, isGlassTheme, isGlassmorphism, radius } = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
 
   return (
@@ -51,7 +51,8 @@ export function SettingsCard({
         {
           borderRadius: radius.card,
           backgroundColor: isGlassTheme ? glass.cardBg : colors.surface,
-          borderColor: isGlassTheme ? glass.border : colors.line,
+          borderColor: glass.border,
+          borderWidth: isGlassmorphism ? 1 : 0,
         },
         style,
       ]}

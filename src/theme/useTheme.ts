@@ -57,11 +57,8 @@ export function useTheme() {
           ? whiteGlass
           : lightGlass;
 
-  const brandGradient: [string, string] = isWhite
-    ? ['#18181B', '#27272A']
-    : isGlassmorphism
-      ? ['#7C6BF5', '#5546DA']
-      : ['#7A6BF2', '#5645D4'];
+  // The redesign uses flat fills; kept as a pair so existing callers still work.
+  const brandGradient: [string, string] = [colors.accent, colors.accent];
 
   return {
     isDark,

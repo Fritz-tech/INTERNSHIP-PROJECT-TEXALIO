@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ElegantBackdrop } from '@/components/GlassUI';
 import { ScalePressable } from '@/components/ScalePressable';
+import { fonts as themeFonts } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export const isEmail = (value: string): boolean =>
@@ -357,8 +358,11 @@ const s = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
+    fontFamily: themeFonts.display,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.6,
+    includeFontPadding: false,
   },
   sub: {
     fontSize: 15,
@@ -384,8 +388,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    borderRadius: 18,
+    minHeight: 54,
+    paddingHorizontal: 16,
   },
   input: {
     flex: 1,
@@ -402,8 +407,8 @@ const s = StyleSheet.create({
     marginTop: 5,
   },
   button: {
-    minHeight: 50,
-    borderRadius: 14,
+    minHeight: 56,
+    borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',

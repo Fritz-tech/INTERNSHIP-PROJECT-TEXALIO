@@ -75,15 +75,15 @@ export function BrandGradientFill({
 export function GlassSurface({
   children,
   style,
-  borderRadius = 18,
-  elevated = true,
+  borderRadius = 24,
+  elevated = false,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   borderRadius?: number;
   elevated?: boolean;
 }) {
-  const { glass, colors, isGlassTheme, isBlackElegant, elevation } = useTheme();
+  const { glass, colors, isGlassTheme, isGlassmorphism, isBlackElegant, elevation } = useTheme();
 
   if (USE_NATIVE_LIQUID_GLASS && !isBlackElegant) {
     return (
@@ -113,7 +113,8 @@ export function GlassSurface({
         {
           borderRadius,
           backgroundColor: isGlassTheme ? glass.cardBg : colors.surface,
-          borderColor: isGlassTheme ? glass.border : colors.line,
+          borderColor: isGlassmorphism ? glass.border : 'transparent',
+          borderWidth: isGlassmorphism ? 1 : 0,
         },
         elevated && elevation.card,
         elevated && { shadowColor: glass.shadowColor },
@@ -172,7 +173,7 @@ export function GlassIconButton({
   label: string;
   size?: number;
 }) {
-  const { colors, glass, isGlassTheme } = useTheme();
+  const { colors, glass, isGlassTheme, isGlassmorphism } = useTheme();
   const effectiveSize = Math.max(44, size);
 
   return (
@@ -186,8 +187,8 @@ export function GlassIconButton({
         height: effectiveSize,
         borderRadius: effectiveSize / 2,
         backgroundColor: isGlassTheme ? glass.pillBg : colors.surface,
-        borderWidth: 1,
-        borderColor: isGlassTheme ? glass.border : colors.line,
+        borderWidth: isGlassmorphism ? 1 : 0,
+        borderColor: glass.border,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -247,12 +248,18 @@ export function FilterChip({
   label,
   selected,
   onPress,
+  count,
+  icon: Icon,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** Optional count shown as an accent badge (e.g. unread). */
+  count?: number;
+  icon?: LucideIcon;
 }) {
-  const { colors, glass, isGlassTheme, fonts } = useTheme();
+  const { colors, glass, isGlassmorphism, fonts } = useTheme();
+  const fg = selected ? colors.onInk : colors.text;
   return (
     <ScalePressable
       onPress={onPress}
@@ -262,27 +269,35 @@ export function FilterChip({
       style={[
         styles.chip,
         {
-          borderColor: selected
-            ? colors.accent
-            : isGlassTheme
-              ? glass.border
-              : colors.line,
-          borderWidth: 1,
-          backgroundColor: selected ? colors.accent : colors.surface,
+          borderColor: glass.border,
+          borderWidth: isGlassmorphism && !selected ? 1 : 0,
+          backgroundColor: selected ? colors.ink : isGlassmorphism ? glass.pillBg : colors.surface,
+          paddingRight: count ? 8 : 16,
         },
       ]}
     >
+      {Icon ? <Icon size={15} color={fg} strokeWidth={2} /> : null}
       <Text
         maxFontSizeMultiplier={1.35}
         style={{
-          color: selected ? colors.onAccent : colors.text,
+          color: fg,
           fontFamily: selected ? fonts.semibold : fonts.medium,
-          fontSize: 13.5,
+          fontSize: 14,
           includeFontPadding: false,
         }}
       >
         {label}
       </Text>
+      {count ? (
+        <View style={[styles.chipCount, { backgroundColor: colors.accent }]}>
+          <Text
+            maxFontSizeMultiplier={1.2}
+            style={{ color: colors.onAccent, fontFamily: fonts.bold, fontSize: 11, includeFontPadding: false }}
+          >
+            {count > 99 ? '99+' : count}
+          </Text>
+        </View>
+      ) : null}
     </ScalePressable>
   );
 }
@@ -305,6 +320,16 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  chipCount: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
