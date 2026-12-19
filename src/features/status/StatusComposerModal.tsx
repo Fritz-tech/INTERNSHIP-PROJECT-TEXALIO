@@ -27,6 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GlassSurface } from '@/components/GlassUI';
 import { MusicPickerModal } from '@/features/music/MusicPickerModal';
 import { type MusicTrack } from '@/features/music/musicService';
+import { fonts, fonts as tf } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import {
@@ -73,7 +74,9 @@ export function StatusComposerModal({
   onClose: () => void;
   onPublished: (status: UserStatusItem) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const ink = isDark ? '#F4F4F8' : '#111116';
+  const onInk = isDark ? '#111116' : '#FFFFFF';
   const [mediaType, setMediaType] = useState<StatusMediaType>('text');
   const [durationHours, setDurationHours] = useState<StatusDurationHours>(24);
   const [textContent, setTextContent] = useState('');
@@ -260,12 +263,15 @@ export function StatusComposerModal({
         edges={['top', 'bottom']}
       >
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Add Status</Text>
+          <View style={styles.titleWrap}>
+            <Text style={[styles.title, { color: colors.text }]}>New status</Text>
+            <Text style={[styles.subtitle, { color: colors.muted }]}>Share a moment for up to 3 days</Text>
+          </View>
           <Pressable
             onPress={handleClose}
             accessibilityRole="button"
             accessibilityLabel="Close status composer"
-            style={[styles.closeBtn, { backgroundColor: colors.surfaceStrong }]}
+            style={[styles.closeBtn, { backgroundColor: colors.surface }]}
           >
             <X size={20} color={colors.text} />
           </Pressable>
@@ -280,7 +286,7 @@ export function StatusComposerModal({
           <View
             style={[
               styles.segment,
-              { backgroundColor: colors.surface, borderColor: colors.line },
+              { backgroundColor: colors.surface },
             ]}
           >
             {[
@@ -298,17 +304,17 @@ export function StatusComposerModal({
                   }}
                   style={[
                     styles.segItem,
-                    active && { backgroundColor: colors.accent },
+                    active && { backgroundColor: ink },
                   ]}
                 >
                   <Icon
                     size={15}
-                    color={active ? colors.onAccent : colors.muted}
+                    color={active ? onInk : colors.muted}
                   />
                   <Text
                     style={[
                       styles.segText,
-                      { color: active ? colors.onAccent : colors.muted },
+                      { color: active ? onInk : colors.muted },
                     ]}
                   >
                     {label}
@@ -442,17 +448,15 @@ export function StatusComposerModal({
                     style={[
                       styles.durationPill,
                       {
-                        backgroundColor: selected
-                          ? colors.accent
-                          : colors.background,
-                        borderColor: selected ? colors.accent : colors.line,
+                        backgroundColor: selected ? ink : colors.background,
+                        borderColor: selected ? ink : 'transparent',
                       },
                     ]}
                   >
                     <Text
                       style={[
                         styles.durationText,
-                        { color: selected ? colors.onAccent : colors.text },
+                        { color: selected ? onInk : colors.text },
                       ]}
                     >
                       {hrs} hrs
@@ -484,14 +488,17 @@ export function StatusComposerModal({
 
             <Pressable
               onPress={() => setMusicPickerOpen(true)}
-              style={[
-                styles.musicPickBox,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.line,
-                },
-              ]}
+              style={[styles.musicPickBox, { backgroundColor: colors.background }]}
+              accessibilityRole="button"
+              accessibilityLabel={selectedMusic ? `Change music, ${selectedMusic.title}` : 'Add music'}
             >
+              <View style={[styles.musicCover, { backgroundColor: selectedMusic ? '#111116' : colors.accentSoft }]}>
+                {selectedMusic?.coverUrl ? (
+                  <Image source={{ uri: selectedMusic.coverUrl }} style={styles.musicCoverImg} contentFit="cover" />
+                ) : (
+                  <Music2 size={18} color={selectedMusic ? '#D7F25A' : colors.accentText} />
+                )}
+              </View>
               <Text
                 style={[
                   styles.musicPickText,
@@ -501,8 +508,13 @@ export function StatusComposerModal({
               >
                 {selectedMusic
                   ? `${selectedMusic.title} · ${selectedMusic.artist}`
-                  : 'Add from your library or search free online music'}
+                  : 'Add a song from your library or search online'}
               </Text>
+              <View style={[styles.musicAddPill, { backgroundColor: selectedMusic ? colors.surfaceStrong : colors.accent }]}>
+                <Text style={[styles.musicAddText, { color: selectedMusic ? colors.text : colors.onAccent }]}>
+                  {selectedMusic ? 'Change' : 'Add'}
+                </Text>
+              </View>
             </Pressable>
           </GlassSurface>
 
@@ -586,7 +598,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
   },
-  title: { fontSize: 22, fontWeight: '800' },
+  titleWrap: { flex: 1, gap: 2 },
+  title: { fontSize: 30, lineHeight: 34, letterSpacing: -1, fontFamily: fonts.display },
+  subtitle: { fontSize: 14, fontFamily: fonts.regular },
   closeBtn: {
     width: 44,
     height: 44,
@@ -597,8 +611,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 18, paddingBottom: 32, gap: 14 },
   segment: {
     flexDirection: 'row',
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 999,
     padding: 4,
     gap: 4,
   },
@@ -608,13 +621,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
-    borderRadius: 12,
+    height: 40,
+    borderRadius: 999,
   },
-  segText: { fontSize: 13.5, fontWeight: '700' },
+  segText: { fontSize: 13.5, fontFamily: tf.bold },
   textCanvas: {
-    borderRadius: 24,
-    minHeight: 220,
+    borderRadius: 28,
+    minHeight: 260,
     padding: 20,
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -624,7 +637,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: '#FFFFFF',
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: tf.display,
     lineHeight: 30,
   },
   paletteRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
@@ -665,9 +678,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     gap: 6,
   },
-  videoReadyName: { fontSize: 15, fontWeight: '700' },
-  videoReadySub: { fontSize: 12.5 },
-  mediaPrompt: { textAlign: 'center', fontSize: 14, paddingVertical: 18 },
+  videoReadyName: { fontSize: 15, fontFamily: tf.bold },
+  videoReadySub: { fontSize: 12.5, fontFamily: tf.regular },
+  mediaPrompt: { textAlign: 'center', fontSize: 14, paddingVertical: 18, fontFamily: tf.regular },
   mediaBtns: { flexDirection: 'row', gap: 10 },
   pickBtn: {
     flex: 1,
@@ -675,49 +688,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    borderRadius: 14,
-    paddingVertical: 11,
+    borderRadius: 999,
+    height: 46,
   },
-  pickBtnText: { fontSize: 14, fontWeight: '700' },
+  pickBtnText: { fontSize: 14, fontFamily: tf.bold },
   captionInput: {
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 16,
+    borderWidth: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
+    fontFamily: tf.regular,
   },
   optionCard: { padding: 15, gap: 12 },
   optionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  optionTitle: { fontSize: 15, fontWeight: '700' },
+  optionTitle: { fontSize: 15, fontFamily: tf.bold },
   durationRow: { flexDirection: 'row', gap: 8 },
   durationPill: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: 999,
     borderWidth: 1,
     paddingVertical: 10,
     alignItems: 'center',
   },
-  durationText: { fontSize: 14, fontWeight: '700' },
+  durationText: { fontSize: 14, fontFamily: tf.bold },
   musicRowHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  clearText: { fontSize: 13, fontWeight: '700' },
+  clearText: { fontSize: 13, fontFamily: tf.bold },
   musicPickBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 20,
+    padding: 8,
   },
-  musicPickText: { fontSize: 14, fontWeight: '500' },
+  musicCover: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  musicCoverImg: { width: '100%', height: '100%' },
+  musicPickText: { flex: 1, fontSize: 14, fontFamily: fonts.medium },
+  musicAddPill: { height: 34, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
+  musicAddText: { fontSize: 13, fontFamily: fonts.bold },
   publishBtn: {
-    borderRadius: 16,
-    paddingVertical: 15,
+    borderRadius: 999,
+    height: 56,
+    justifyContent: 'center',
     alignItems: 'center',
     marginTop: 4,
   },
-  publishText: { fontSize: 16, fontWeight: '700' },
+  publishText: { fontSize: 16, fontFamily: tf.bold },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -731,7 +751,7 @@ const styles = StyleSheet.create({
   errorBannerText: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   progressCard: {
     padding: 14,
@@ -745,7 +765,7 @@ const styles = StyleSheet.create({
   progressLabel: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   progressTrack: {
     height: 6,

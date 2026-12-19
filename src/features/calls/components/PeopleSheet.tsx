@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { CallAvatar, callColors } from './CallParts';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface GroupCallParticipantItem {
   id: string;
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '800',
+    fontFamily: tf.display,
     color: '#FFFFFF',
   },
   closePill: {
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
   },
   closeText: {
     color: callColors.accent,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   row: {
     flexDirection: 'row',
@@ -179,13 +180,14 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     color: '#FFFFFF',
   },
   status: {
     fontSize: 14,
     color: callColors.textMuted,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   addButton: {
     flexDirection: 'row',
@@ -194,19 +196,20 @@ const styles = StyleSheet.create({
     gap: 8,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.25)',
-    borderRadius: 14,
+    borderRadius: 999,
     paddingVertical: 14,
     marginTop: 12,
   },
   addText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   caption: {
     textAlign: 'center',
     color: callColors.textMuted,
     fontSize: 14,
     marginTop: 12,
+    fontFamily: tf.regular,
   },
 });

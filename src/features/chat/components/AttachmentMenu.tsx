@@ -10,6 +10,7 @@ import {
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../../theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface AttachmentMenuProps {
   onSelectEmoji: () => void;
@@ -261,11 +262,11 @@ const styles = StyleSheet.create({
   },
   gifTagText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontFamily: tf.bold,
     letterSpacing: 0.3,
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
 });

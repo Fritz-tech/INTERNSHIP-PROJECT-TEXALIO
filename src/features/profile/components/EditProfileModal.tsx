@@ -20,6 +20,7 @@ import {
 import { useTheme } from '@/theme/useTheme';
 
 import type { EditProfileValues, ProfileData } from '../types';
+import { fonts as tf } from '@/theme/tokens';
 
 export type ProfileFocusField =
   | 'name'
@@ -332,7 +333,7 @@ const st = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: tf.display,
   },
   avatarBlock: {
     alignItems: 'center',
@@ -349,7 +350,7 @@ const st = StyleSheet.create({
     borderRadius: 999,
   },
   pillPrimaryText: {
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   pillOutline: {
     borderWidth: 1,
@@ -358,7 +359,7 @@ const st = StyleSheet.create({
     borderRadius: 999,
   },
   pillOutlineText: {
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   pillDisabled: {
     opacity: 0.4,
@@ -367,10 +368,12 @@ const st = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     marginBottom: 16,
+    fontFamily: tf.regular,
   },
   formError: {
     fontSize: 13,
     textAlign: 'center',
     marginBottom: 12,
+    fontFamily: tf.regular,
   },
 });

@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../../../theme/useTheme';
 import { ReadReceiptTicks } from '../ReadReceiptTicks';
 import { formatVideoDuration, type ChatVideoAttachment } from './videoTypes';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface VideoMessageProps {
   video: ChatVideoAttachment;
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
   },
   fallbackTitle: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   playOverlay: {
     position: 'absolute',
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
   durationText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   qualityBadge: {
     position: 'absolute',
@@ -353,13 +354,14 @@ const styles = StyleSheet.create({
   qualityBadgeText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontFamily: tf.bold,
   },
   caption: {
     fontSize: 15,
     lineHeight: 21,
     paddingHorizontal: 8,
     paddingTop: 6,
+    fontFamily: tf.regular,
   },
   metaRow: {
     flexDirection: 'row',
@@ -372,6 +374,7 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 12,
     opacity: 0.9,
+    fontFamily: tf.regular,
   },
   viewerSafe: {
     flex: 1,
@@ -398,12 +401,13 @@ const styles = StyleSheet.create({
   viewerTitle: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   viewerSub: {
     color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 12.5,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   hdPill: {
     paddingHorizontal: 10,
@@ -413,7 +417,7 @@ const styles = StyleSheet.create({
   hdPillText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontFamily: tf.bold,
   },
   viewerStage: {
     flex: 1,
@@ -436,17 +440,18 @@ const styles = StyleSheet.create({
   statusOverlayText: {
     color: '#FFFFFF',
     fontSize: 14.5,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   errorTitle: {
     color: '#FFFFFF',
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   errorSub: {
     color: 'rgba(255, 255, 255, 0.75)',
     fontSize: 14,
     textAlign: 'center',
+    fontFamily: tf.regular,
   },
   retryBtn: {
     marginTop: 6,
@@ -457,6 +462,6 @@ const styles = StyleSheet.create({
   retryBtnText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 });

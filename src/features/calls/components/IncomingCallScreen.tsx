@@ -10,6 +10,7 @@ import {
   CallShell,
   ControlsRow,
 } from './CallParts';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface IncomingCallScreenProps {
   callerName: string;
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 34,
-    fontWeight: '800',
+    fontFamily: tf.display,
     color: '#FFFFFF',
     marginTop: 56,
     textAlign: 'center',
@@ -97,5 +98,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: callColors.textMuted,
     marginTop: 6,
+    fontFamily: tf.regular,
   },
 });

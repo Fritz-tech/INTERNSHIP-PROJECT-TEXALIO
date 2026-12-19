@@ -11,6 +11,7 @@ import {
 
 import { ScalePressable } from '@/components/ScalePressable';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export type SettingsSymbolName = string;
 
@@ -257,7 +258,7 @@ const st = StyleSheet.create({
   },
   sectionHeader: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     marginTop: 24,
@@ -297,17 +298,19 @@ const st = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
   subtitle: {
     fontSize: 13,
     marginTop: 2,
     lineHeight: 18,
+    fontFamily: tf.regular,
   },
   value: {
     fontSize: 14,
     maxWidth: '42%',
     marginRight: 6,
+    fontFamily: tf.regular,
   },
   segTrack: {
     flexDirection: 'row',
@@ -326,6 +329,6 @@ const st = StyleSheet.create({
   },
   segText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
 });

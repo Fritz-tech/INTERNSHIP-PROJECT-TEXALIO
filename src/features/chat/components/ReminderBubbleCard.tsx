@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { type ChatReminder, formatReminderWhen } from '../remindersService';
 import { ReadReceiptTicks } from './ReadReceiptTicks';
+import { fonts as tf } from '@/theme/tokens';
 
 export function ReminderBubbleCard({
   reminder,
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     gap: 8,
   },
-  sender: { fontSize: 12, fontWeight: '700' },
+  sender: { fontSize: 12, fontFamily: tf.bold },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   iconTile: {
     width: 38,
@@ -103,9 +104,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textWrap: { flex: 1, minWidth: 0 },
-  kindLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  title: { fontSize: 15.5, fontWeight: '700', marginTop: 1 },
-  notes: { fontSize: 13.5, lineHeight: 19 },
+  kindLabel: { fontSize: 12, fontFamily: tf.bold, letterSpacing: 0.6 },
+  title: { fontSize: 15.5, fontFamily: tf.bold, marginTop: 1 },
+  notes: { fontSize: 13.5, lineHeight: 19, fontFamily: tf.regular },
   bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   whenWrap: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  whenText: { fontSize: 12, fontWeight: '600' },
+  whenText: { fontSize: 12, fontFamily: tf.semibold },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  time: { fontSize: 12 },
+  time: { fontSize: 12, fontFamily: tf.regular },
 });

@@ -30,6 +30,7 @@ import {
 } from '@/services/blocking';
 import { type DiscoveredUser, fetchDiscoveredUsers } from '@/services/stream-chat';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 function SmallUserAvatar({
   name,
@@ -333,12 +334,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 32,
-    fontWeight: '800',
+    fontFamily: tf.display,
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 16,
+    fontFamily: tf.regular,
   },
   addBtn: {
     flexDirection: 'row',
@@ -350,10 +352,10 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   emptyCard: {
-    borderRadius: 16,
+    borderRadius: 28,
     paddingVertical: 32,
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -361,12 +363,13 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   emptySub: {
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
+    fontFamily: tf.regular,
   },
   row: {
     flexDirection: 'row',
@@ -390,13 +393,13 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     color: '#1E1B2E',
   },
   rowName: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   unblockBtn: {
     borderWidth: 1.5,
@@ -406,13 +409,14 @@ const styles = StyleSheet.create({
   },
   unblockText: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   footerNote: {
     fontSize: 13.5,
     marginTop: 12,
     marginLeft: 4,
     lineHeight: 20,
+    fontFamily: tf.regular,
   },
   modalSafe: {
     flex: 1,
@@ -426,15 +430,15 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: tf.display,
   },
   closeText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   searchWrap: {
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 999,
     paddingHorizontal: 14,
     height: 44,
     justifyContent: 'center',
@@ -443,6 +447,7 @@ const styles = StyleSheet.create({
   searchInput: {
     fontSize: 15,
     paddingVertical: 0,
+    fontFamily: tf.regular,
   },
   centered: {
     paddingVertical: 32,
@@ -456,8 +461,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },

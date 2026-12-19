@@ -59,6 +59,7 @@ import {
   openDirectChannel,
 } from '@/services/stream-chat';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 interface SharedMediaItem {
   id: string;
@@ -887,7 +888,7 @@ const styles = StyleSheet.create({
   },
   topTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   topSpacer: {
     width: 44,
@@ -901,6 +902,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
+    fontFamily: tf.regular,
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -929,11 +931,11 @@ const styles = StyleSheet.create({
   },
   avatarInitial: {
     fontSize: 34,
-    fontWeight: '700',
+    fontFamily: tf.display,
   },
   name: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: tf.display,
     textAlign: 'center',
   },
   handleRow: {
@@ -943,7 +945,7 @@ const styles = StyleSheet.create({
   },
   handleText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   presenceRow: {
     flexDirection: 'row',
@@ -958,7 +960,7 @@ const styles = StyleSheet.create({
   },
   presenceText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
   actionRow: {
     flexDirection: 'row',
@@ -973,17 +975,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderRadius: 14,
+    borderRadius: 999,
     paddingVertical: 11,
     paddingHorizontal: 10,
   },
   actionBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   sectionLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     letterSpacing: 0.9,
     marginTop: 4,
     marginLeft: 4,
@@ -998,11 +1000,12 @@ const styles = StyleSheet.create({
   },
   detailKey: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   detailValue: {
     fontSize: 15,
     lineHeight: 21,
+    fontFamily: tf.regular,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -1020,6 +1023,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13.5,
     lineHeight: 19,
+    fontFamily: tf.regular,
   },
   mediaStrip: {
     gap: 10,
@@ -1061,12 +1065,13 @@ const styles = StyleSheet.create({
   },
   controlTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   controlSub: {
     fontSize: 12.5,
     marginTop: 2,
     lineHeight: 17,
+    fontFamily: tf.regular,
   },
   mediaModalSafe: {
     flex: 1,

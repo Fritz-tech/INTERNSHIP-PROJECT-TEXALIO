@@ -13,6 +13,7 @@ import {
   AuthTitle,
 } from './AuthUI';
 import { getAuthErrorCode, getAuthErrorMessage } from '../utils/auth-errors';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface ResetPasswordScreenProps {
   token?: string;
@@ -266,5 +267,6 @@ const s = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 14,
     lineHeight: 18,
+    fontFamily: tf.regular,
   },
 });

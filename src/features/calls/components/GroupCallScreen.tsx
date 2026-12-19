@@ -43,6 +43,7 @@ import {
 import { type CallLifecyclePhase } from './OneToOneCallScreen';
 import { OutgoingRingbackLoop } from './OutgoingRingbackLoop';
 import { type GroupCallParticipantItem, PeopleSheet } from './PeopleSheet';
+import { fonts as tf } from '@/theme/tokens';
 
 const MAX_TILES = 6;
 
@@ -489,7 +490,7 @@ function ActiveGroupCallSession({
 const styles = StyleSheet.create({
   title: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: tf.display,
     color: '#FFFFFF',
     textAlign: 'center',
     paddingTop: 16,
@@ -505,12 +506,13 @@ const styles = StyleSheet.create({
   fallbackText: {
     color: callColors.textMuted,
     fontSize: 16,
+    fontFamily: tf.regular,
   },
   screenStage: {
     marginHorizontal: 12,
     marginBottom: 10,
     height: 220,
-    borderRadius: 20,
+    borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: '#120F24',
     borderWidth: 2,
@@ -531,7 +533,7 @@ const styles = StyleSheet.create({
   screenBadgeText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   liveDot: {
     width: 8,
@@ -559,13 +561,13 @@ const styles = StyleSheet.create({
   screenPillText: {
     color: '#86EFAC',
     fontSize: 11,
-    fontWeight: '800',
+    fontFamily: tf.bold,
     letterSpacing: 0.7,
   },
   localScreenStageTitle: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '800',
+    fontFamily: tf.bold,
   },
   stopShareBtn: {
     backgroundColor: '#EF4444',
@@ -578,7 +580,7 @@ const styles = StyleSheet.create({
   stopShareBtnText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   gridWrap: {
     padding: 12,
@@ -595,7 +597,7 @@ const styles = StyleSheet.create({
   tile: {
     width: '48.5%',
     aspectRatio: 0.95,
-    borderRadius: 24,
+    borderRadius: 28,
     backgroundColor: callColors.tile,
     alignItems: 'center',
     justifyContent: 'center',
@@ -619,7 +621,7 @@ const styles = StyleSheet.create({
   tileLabel: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   overflowCircle: {
     width: 76,
@@ -631,14 +633,14 @@ const styles = StyleSheet.create({
   },
   overflowText: {
     fontSize: 26,
-    fontWeight: '800',
+    fontFamily: tf.display,
     color: callColors.bg,
   },
   overflowLabel: {
     marginTop: 8,
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   inviteSafe: {
     flex: 1,
@@ -660,7 +662,7 @@ const styles = StyleSheet.create({
   },
   inviteTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: tf.display,
     color: '#FFFFFF',
   },
   closePill: {
@@ -671,13 +673,14 @@ const styles = StyleSheet.create({
   },
   closeText: {
     color: callColors.accent,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   inviteEmpty: {
     color: callColors.textMuted,
     textAlign: 'center',
     paddingVertical: 28,
     fontSize: 14,
+    fontFamily: tf.regular,
   },
   inviteList: {
     gap: 10,
@@ -690,17 +693,17 @@ const styles = StyleSheet.create({
     backgroundColor: callColors.tile,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: 20,
   },
   inviteName: {
     flex: 1,
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   inviteAddLabel: {
     color: callColors.accent,
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 });

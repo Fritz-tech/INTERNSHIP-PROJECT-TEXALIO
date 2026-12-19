@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ElegantBackdrop } from '@/components/GlassUI';
 import { ScalePressable } from '@/components/ScalePressable';
-import { fonts as themeFonts } from '@/theme/tokens';
+import { fonts as themeFonts, fonts as tf } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export const isEmail = (value: string): boolean =>
@@ -352,7 +352,7 @@ const s = StyleSheet.create({
   },
   backText: {
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   titleWrap: {
     marginBottom: 24,
@@ -368,6 +368,7 @@ const s = StyleSheet.create({
     fontSize: 15,
     marginTop: 6,
     lineHeight: 22,
+    fontFamily: tf.regular,
   },
   fieldWrap: {
     marginBottom: 16,
@@ -379,10 +380,11 @@ const s = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   counter: {
     fontSize: 12,
+    fontFamily: tf.regular,
   },
   inputWrap: {
     flexDirection: 'row',
@@ -397,14 +399,16 @@ const s = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 15.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   toggle: {
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     marginLeft: 8,
   },
   error: {
     fontSize: 12.5,
     marginTop: 5,
+    fontFamily: tf.regular,
   },
   button: {
     minHeight: 56,
@@ -425,14 +429,15 @@ const s = StyleSheet.create({
   },
   buttonText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   link: {
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   footer: {
     textAlign: 'center',
     marginTop: 20,
     fontSize: 14,
+    fontFamily: tf.regular,
   },
 });

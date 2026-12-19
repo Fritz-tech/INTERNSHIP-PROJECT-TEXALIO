@@ -41,6 +41,7 @@ import {
   useStreamVideoConnectionState,
 } from '../../services/stream-video';
 import { loadStreamVideoSDK } from '../../services/stream-video-sdk';
+import { fonts as tf } from '@/theme/tokens';
 
 type RouteMode = 'incoming' | 'audio' | 'video' | 'active' | 'permission';
 
@@ -826,11 +827,11 @@ const styles = StyleSheet.create({
   missingCallText: {
     color: callColors.text,
     fontSize: 17,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   missingCallLink: {
     color: callColors.accent,
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 });

@@ -9,6 +9,7 @@ import {
 } from 'expo-audio';
 import { Image } from 'expo-image';
 import {
+  ArrowRight,
   BookmarkPlus,
   Check,
   Disc3,
@@ -37,7 +38,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { GlassSurface } from '@/components/GlassUI';
 import { useTheme } from '@/theme/useTheme';
 
 import {
@@ -49,6 +49,7 @@ import {
   searchOnlineMusic,
   uploadAudioToLibrary,
 } from './musicService';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface MusicPickerModalProps {
   visible: boolean;
@@ -64,7 +65,7 @@ export function MusicPickerModal({
   onSelectTrack,
   selectedTrackUrl,
 }: MusicPickerModalProps) {
-  const { colors, glass, isDark } = useTheme();
+  const { colors, glass, isDark, isGlassTheme, fonts } = useTheme();
   const [tab, setTab] = useState<'online' | 'library'>('online');
   const [query, setQuery] = useState('');
   const [onlineTracks, setOnlineTracks] = useState<MusicTrack[]>([]);
@@ -328,9 +329,13 @@ export function MusicPickerModal({
     }
   };
 
+  const ink = isDark ? '#F4F4F8' : '#111116';
+  const onInk = isDark ? '#111116' : '#FFFFFF';
+  const cardBg = isGlassTheme ? glass.cardBg : colors.surface;
+
   const renderTrackRow = (track: MusicTrack, inLibrary: boolean) => {
-    const isPlayingThis =
-      activeTrack?.audioUrl === track.audioUrl && playback.playing;
+    const isThis = activeTrack?.audioUrl === track.audioUrl;
+    const isPlayingThis = isThis && playback.playing;
     const isSelected = selectedTrackUrl === track.audioUrl;
 
     return (
@@ -338,8 +343,8 @@ export function MusicPickerModal({
         key={track.id}
         style={[
           styles.trackRow,
-          { borderBottomColor: colors.line },
-          isSelected && { backgroundColor: glass.activePillBg },
+          { backgroundColor: cardBg },
+          isSelected && { borderColor: colors.accent, borderWidth: 1.5 },
         ]}
       >
         <Pressable
@@ -347,33 +352,41 @@ export function MusicPickerModal({
             void handleTogglePlay(track);
           }}
           style={[styles.coverBox, { backgroundColor: colors.accentSoft }]}
+          accessibilityRole="button"
+          accessibilityLabel={`${isPlayingThis ? 'Pause' : 'Play'} ${track.title}`}
         >
           {track.coverUrl ? (
-            <Image
-              source={{ uri: track.coverUrl }}
-              style={styles.coverImg}
-              contentFit="cover"
-            />
+            <Image source={{ uri: track.coverUrl }} style={styles.coverImg} contentFit="cover" />
           ) : (
             <Music2 size={20} color={colors.accentText} />
           )}
-          <View style={styles.playBadgeOverlay}>
+          <View style={[styles.playBadgeOverlay, isThis && styles.playBadgeActive]}>
             {isPlayingThis ? (
-              <Pause size={15} color="#FFFFFF" fill="#FFFFFF" />
+              <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
             ) : (
-              <Play size={15} color="#FFFFFF" fill="#FFFFFF" />
+              <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
             )}
           </View>
         </Pressable>
 
         <View style={styles.trackMeta}>
-          <Text style={[styles.trackTitle, { color: colors.text }]} numberOfLines={1}>
+          <Text
+            style={[styles.trackTitle, { color: colors.text, fontFamily: fonts.semibold }]}
+            numberOfLines={1}
+          >
             {track.title}
           </Text>
-          <Text style={[styles.trackArtist, { color: colors.muted }]} numberOfLines={1}>
-            {track.artist}
-            {track.durationSec ? ` · ${track.durationSec}s` : ''}
-          </Text>
+          <View style={styles.trackSubRow}>
+            {isPlayingThis ? <View style={styles.liveDot} /> : null}
+            <Text
+              style={[styles.trackArtist, { color: colors.muted, fontFamily: fonts.regular }]}
+              numberOfLines={1}
+            >
+              {isPlayingThis ? 'Playing · ' : ''}
+              {track.artist}
+              {track.durationSec ? ` · ${formatDuration(track.durationSec)}` : ''}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.trackActions}>
@@ -384,6 +397,7 @@ export function MusicPickerModal({
                 void handleSaveOnlineToLibrary(track);
               }}
               style={[styles.iconPill, { backgroundColor: colors.accentSoft }]}
+              accessibilityRole="button"
               accessibilityLabel="Save track to my library"
             >
               {savingId === track.id ? (
@@ -398,6 +412,7 @@ export function MusicPickerModal({
                 void handleDeleteLibrary(track.id);
               }}
               style={[styles.iconPill, { backgroundColor: colors.surfaceStrong }]}
+              accessibilityRole="button"
               accessibilityLabel="Remove from library"
             >
               <Trash2 size={15} color={colors.danger} />
@@ -410,17 +425,14 @@ export function MusicPickerModal({
                 onSelectTrack(track);
                 handleClose();
               }}
-              style={[
-                styles.useBtn,
-                { backgroundColor: isSelected ? colors.online : colors.accent },
-              ]}
+              style={[styles.useBtn, { backgroundColor: isSelected ? '#D7F25A' : colors.accent }]}
+              accessibilityRole="button"
+              accessibilityLabel={isSelected ? 'Selected' : `Use ${track.title}`}
             >
               {isSelected ? (
-                <Check size={14} color="#FFFFFF" />
+                <Check size={15} color="#111116" strokeWidth={2.6} />
               ) : (
-                <Text style={[styles.useBtnText, { color: colors.onAccent }]}>
-                  Use
-                </Text>
+                <Text style={[styles.useBtnText, { color: colors.onAccent, fontFamily: fonts.bold }]}>Use</Text>
               )}
             </Pressable>
           ) : null}
@@ -429,210 +441,157 @@ export function MusicPickerModal({
     );
   };
 
+  const actionTiles = [
+    { key: 'file', label: 'Device file', icon: Upload, tint: '#5B4EF5', onPress: () => void handleUploadFromDevice() },
+    {
+      key: 'rec',
+      label: recorderState.isRecording ? `Stop · ${recordingSec}s` : 'Record clip',
+      icon: recorderState.isRecording ? Square : Mic,
+      tint: '#E5484D',
+      onPress: () => void handleRecordMusicToggle(),
+    },
+    { key: 'url', label: 'Audio link', icon: Link2, tint: '#1E9E6A', onPress: () => setShowUrlForm((v) => !v) },
+  ];
+
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={handleClose}
-    >
-      <SafeAreaView
-        style={[styles.safe, { backgroundColor: colors.background }]}
-        edges={['top', 'bottom']}
-      >
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <Disc3 size={22} color={colors.accentText} />
-            <Text style={[styles.headerTitle, { color: colors.text }]}>
-              Real-Time Music
+          <View style={styles.headerText}>
+            <Text style={[styles.headerTitle, { color: colors.text, fontFamily: fonts.display }]}>Music</Text>
+            <Text style={[styles.headerSub, { color: colors.muted, fontFamily: fonts.regular }]}>
+              {onSelectTrack ? 'Pick a soundtrack for your status' : 'Discover songs and build your library'}
             </Text>
           </View>
           <Pressable
             onPress={handleClose}
-            style={[styles.closeBtn, { backgroundColor: colors.surfaceStrong }]}
+            style={[styles.closeBtn, { backgroundColor: cardBg }]}
+            accessibilityRole="button"
+            accessibilityLabel="Close music"
           >
-            <X size={18} color={colors.text} />
+            <X size={20} color={colors.text} />
           </Pressable>
         </View>
 
-        <View
-          style={[
-            styles.tabSwitch,
-            { backgroundColor: colors.surface, borderColor: colors.line },
-          ]}
-        >
-          <Pressable
-            onPress={() => setTab('online')}
-            style={[
-              styles.tabBtn,
-              tab === 'online' && { backgroundColor: colors.accent },
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabBtnText,
-                { color: tab === 'online' ? colors.onAccent : colors.muted },
-              ]}
-            >
-              Free Online Music
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => setTab('library')}
-            style={[
-              styles.tabBtn,
-              tab === 'library' && { backgroundColor: colors.accent },
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabBtnText,
-                { color: tab === 'library' ? colors.onAccent : colors.muted },
-              ]}
-            >
-              My Library ({libraryTracks.length})
-            </Text>
-          </Pressable>
+        <View style={[styles.tabSwitch, { backgroundColor: cardBg }]}>
+          {(['online', 'library'] as const).map((key) => {
+            const on = tab === key;
+            return (
+              <Pressable
+                key={key}
+                onPress={() => setTab(key)}
+                style={[styles.tabBtn, on && { backgroundColor: ink }]}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+              >
+                <Text style={[styles.tabBtnText, { color: on ? onInk : colors.muted, fontFamily: fonts.semibold }]}>
+                  {key === 'online' ? 'Discover' : `Library · ${libraryTracks.length}`}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         {errorText ? (
-          <Text style={[styles.errorText, { color: colors.danger }]}>
-            {errorText}
-          </Text>
+          <Text style={[styles.errorText, { color: colors.danger, fontFamily: fonts.medium }]}>{errorText}</Text>
         ) : null}
 
         {tab === 'online' ? (
           <>
-            <View style={styles.searchBarRow}>
-              <View
-                style={[
-                  styles.searchBox,
-                  { backgroundColor: colors.surface, borderColor: colors.line },
-                ]}
-              >
-                <Search size={17} color={colors.muted} />
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  onSubmitEditing={() => {
-                    void runOnlineSearch(query);
-                  }}
-                  returnKeyType="search"
-                  placeholder="Search songs, artists, lofi, jazz..."
-                  placeholderTextColor={colors.muted}
-                  style={[styles.searchInput, { color: colors.text }]}
-                />
-              </View>
+            <View style={[styles.searchBox, { backgroundColor: cardBg }]}>
+              <Search size={18} color={colors.muted} />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                onSubmitEditing={() => {
+                  void runOnlineSearch(query);
+                }}
+                returnKeyType="search"
+                placeholder="Songs, artists, lofi, jazz"
+                placeholderTextColor={colors.muted}
+                style={[styles.searchInput, { color: colors.text, fontFamily: fonts.regular }]}
+              />
               <Pressable
                 onPress={() => {
                   void runOnlineSearch(query);
                 }}
                 style={[styles.searchGoBtn, { backgroundColor: colors.accent }]}
+                accessibilityRole="button"
+                accessibilityLabel="Search"
               >
-                <Text style={[styles.searchGoText, { color: colors.onAccent }]}>
-                  Go
-                </Text>
+                <ArrowRight size={17} color={colors.onAccent} strokeWidth={2.4} />
               </Pressable>
             </View>
 
-            <ScrollView
-              contentContainerStyle={styles.listContent}
-              showsVerticalScrollIndicator={false}
-            >
+            <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
+              <Text style={[styles.sectionLabel, { color: colors.muted, fontFamily: fonts.semibold }]}>
+                {query.trim() ? `RESULTS FOR “${query.trim().toUpperCase()}”` : 'FREE PREVIEWS'}
+              </Text>
               {loadingOnline ? (
-                <ActivityIndicator
-                  size="small"
-                  color={colors.accentText}
-                  style={{ marginTop: 28 }}
-                />
+                <ActivityIndicator size="small" color={colors.accentText} style={styles.loader} />
               ) : onlineTracks.length === 0 ? (
-                <Text style={[styles.emptyMsg, { color: colors.muted }]}>
-                  Search for any free song preview above.
+                <Text style={[styles.emptyMsg, { color: colors.muted, fontFamily: fonts.regular }]}>
+                  Search for any song above.
                 </Text>
               ) : (
-                <GlassSurface borderRadius={20}>
-                  {onlineTracks.map((t) => renderTrackRow(t, false))}
-                </GlassSurface>
+                onlineTracks.map((t) => renderTrackRow(t, false))
               )}
             </ScrollView>
           </>
         ) : (
-          <ScrollView
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-          >
+          <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
             <View style={styles.libraryActions}>
-              <Pressable
-                disabled={uploading}
-                onPress={() => {
-                  void handleUploadFromDevice();
-                }}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.line }]}
-              >
-                <Upload size={18} color={colors.accentText} />
-                <Text style={[styles.actionTileText, { color: colors.text }]}>
-                  Device File
-                </Text>
-              </Pressable>
-
-              <Pressable
-                disabled={uploading}
-                onPress={() => {
-                  void handleRecordMusicToggle();
-                }}
-                style={[
-                  styles.actionTile,
-                  {
-                    backgroundColor: recorderState.isRecording
-                      ? colors.danger
-                      : colors.surface,
-                    borderColor: colors.line,
-                  },
-                ]}
-              >
-                {recorderState.isRecording ? (
-                  <Square size={17} color="#FFFFFF" fill="#FFFFFF" />
-                ) : (
-                  <Mic size={18} color={colors.accentText} />
-                )}
-                <Text
-                  style={[
-                    styles.actionTileText,
-                    { color: recorderState.isRecording ? '#FFFFFF' : colors.text },
-                  ]}
-                >
-                  {recorderState.isRecording ? `Stop (${recordingSec}s)` : 'Record Clip'}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                disabled={uploading}
-                onPress={() => setShowUrlForm((v) => !v)}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.line }]}
-              >
-                <Link2 size={18} color={colors.accentText} />
-                <Text style={[styles.actionTileText, { color: colors.text }]}>
-                  Audio URL
-                </Text>
-              </Pressable>
+              {actionTiles.map((a) => {
+                const Icon = a.icon;
+                const recording = a.key === 'rec' && recorderState.isRecording;
+                return (
+                  <Pressable
+                    key={a.key}
+                    disabled={uploading}
+                    onPress={a.onPress}
+                    style={({ pressed }) => [
+                      styles.actionTile,
+                      {
+                        backgroundColor: recording ? colors.danger : cardBg,
+                        transform: [{ scale: pressed ? 0.97 : 1 }],
+                        opacity: uploading ? 0.6 : 1,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                  >
+                    <View
+                      style={[
+                        styles.actionIcon,
+                        { backgroundColor: recording ? 'rgba(255,255,255,0.2)' : `${a.tint}1F` },
+                      ]}
+                    >
+                      <Icon
+                        size={18}
+                        color={recording ? '#FFFFFF' : a.tint}
+                        fill={recording ? '#FFFFFF' : 'transparent'}
+                      />
+                    </View>
+                    <Text
+                      style={[
+                        styles.actionTileText,
+                        { color: recording ? '#FFFFFF' : colors.text, fontFamily: fonts.semibold },
+                      ]}
+                    >
+                      {a.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             {showUrlForm ? (
-              <GlassSurface style={styles.urlCard} borderRadius={18}>
+              <View style={[styles.urlCard, { backgroundColor: cardBg }]}>
                 <TextInput
                   value={customTitle}
                   onChangeText={setCustomTitle}
                   placeholder="Track title"
                   placeholderTextColor={colors.muted}
-                  style={[
-                    styles.urlInput,
-                    {
-                      color: colors.text,
-                      backgroundColor: colors.background,
-                      borderColor: colors.line,
-                    },
-                  ]}
+                  style={[styles.urlInput, { color: colors.text, backgroundColor: colors.background, fontFamily: fonts.regular }]}
                 />
                 <TextInput
                   value={customUrl}
@@ -640,14 +599,7 @@ export function MusicPickerModal({
                   placeholder="https://example.com/song.mp3"
                   placeholderTextColor={colors.muted}
                   autoCapitalize="none"
-                  style={[
-                    styles.urlInput,
-                    {
-                      color: colors.text,
-                      backgroundColor: colors.background,
-                      borderColor: colors.line,
-                    },
-                  ]}
+                  style={[styles.urlInput, { color: colors.text, backgroundColor: colors.background, fontFamily: fonts.regular }]}
                 />
                 <Pressable
                   disabled={uploading}
@@ -655,244 +607,190 @@ export function MusicPickerModal({
                     void handleSaveCustomUrl();
                   }}
                   style={[styles.saveUrlBtn, { backgroundColor: colors.accent }]}
+                  accessibilityRole="button"
                 >
-                  <Text style={[styles.saveUrlText, { color: colors.onAccent }]}>
-                    {uploading ? 'Saving…' : 'Save to Library'}
+                  <Text style={[styles.saveUrlText, { color: colors.onAccent, fontFamily: fonts.bold }]}>
+                    {uploading ? 'Saving…' : 'Save to library'}
                   </Text>
                 </Pressable>
-              </GlassSurface>
+              </View>
             ) : null}
 
             {uploading ? (
               <View style={styles.uploadingRow}>
                 <ActivityIndicator size="small" color={colors.accentText} />
-                <Text style={[styles.emptyMsg, { color: colors.muted }]}>
-                  Uploading track…
-                </Text>
+                <Text style={[styles.emptyMsg, { color: colors.muted, fontFamily: fonts.regular }]}>Uploading track…</Text>
               </View>
             ) : null}
 
+            <Text style={[styles.sectionLabel, { color: colors.muted, fontFamily: fonts.semibold }]}>YOUR TRACKS</Text>
             {loadingLibrary ? (
-              <ActivityIndicator
-                size="small"
-                color={colors.accentText}
-                style={{ marginTop: 28 }}
-              />
+              <ActivityIndicator size="small" color={colors.accentText} style={styles.loader} />
             ) : libraryTracks.length === 0 ? (
-              <Text style={[styles.emptyMsg, { color: colors.muted }]}>
-                Your library is empty. Save online songs, record audio, or upload from your device.
-              </Text>
+              <View style={[styles.emptyCard, { backgroundColor: cardBg }]}>
+                <View style={[styles.emptyIcon, { backgroundColor: colors.accentSoft }]}>
+                  <Disc3 size={24} color={colors.accentText} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: colors.text, fontFamily: fonts.display }]}>No tracks yet</Text>
+                <Text style={[styles.emptyMsg, styles.emptyMsgTight, { color: colors.muted, fontFamily: fonts.regular }]}>
+                  Save songs from Discover, record a clip, or upload from your phone.
+                </Text>
+              </View>
             ) : (
-              <GlassSurface borderRadius={20}>
-                {libraryTracks.map((t) => renderTrackRow(t, true))}
-              </GlassSurface>
+              libraryTracks.map((t) => renderTrackRow(t, true))
             )}
           </ScrollView>
         )}
 
         {activeTrack ? (
-          <GlassSurface
-            style={[
-              styles.miniPlayer,
-              { backgroundColor: isDark ? 'rgba(30,27,50,0.94)' : 'rgba(255,255,255,0.95)' },
-            ]}
-            borderRadius={20}
-          >
-            <Music2 size={18} color={colors.accentText} />
+          <View style={[styles.miniPlayer, { backgroundColor: '#111116' }]}>
+            <View style={styles.miniCover}>
+              {activeTrack.coverUrl ? (
+                <Image source={{ uri: activeTrack.coverUrl }} style={styles.coverImg} contentFit="cover" />
+              ) : (
+                <Music2 size={18} color="#D7F25A" />
+              )}
+            </View>
             <View style={styles.miniMeta}>
-              <Text style={[styles.miniTitle, { color: colors.text }]} numberOfLines={1}>
+              <Text style={[styles.miniTitle, { fontFamily: fonts.semibold }]} numberOfLines={1}>
                 {activeTrack.title}
               </Text>
-              <Text style={[styles.miniSub, { color: colors.muted }]} numberOfLines={1}>
-                {playback.playing ? 'Playing live' : 'Paused'} · {activeTrack.artist}
+              <Text style={[styles.miniSub, { fontFamily: fonts.regular }]} numberOfLines={1}>
+                {playback.playing ? 'Now playing' : 'Paused'} · {activeTrack.artist}
               </Text>
             </View>
             <Pressable
               onPress={() => {
                 void handleTogglePlay(activeTrack);
               }}
-              style={[styles.miniPlayBtn, { backgroundColor: colors.accent }]}
+              style={styles.miniPlayBtn}
+              accessibilityRole="button"
+              accessibilityLabel={playback.playing ? 'Pause' : 'Play'}
             >
               {playback.playing ? (
-                <Pause size={16} color={colors.onAccent} fill={colors.onAccent} />
+                <Pause size={17} color="#111116" fill="#111116" />
               ) : (
-                <Play size={16} color={colors.onAccent} fill={colors.onAccent} />
+                <Play size={17} color="#111116" fill="#111116" />
               )}
             </Pressable>
-          </GlassSurface>
+          </View>
         ) : null}
       </SafeAreaView>
     </Modal>
   );
 }
 
+function formatDuration(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const r = Math.round(sec % 60);
+  return m > 0 ? `${m}:${String(r).padStart(2, '0')}` : `${r}s`;
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 14,
+    gap: 12,
   },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  headerTitle: { fontSize: 21, fontWeight: '800' },
-  closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabSwitch: {
-    flexDirection: 'row',
-    marginHorizontal: 18,
-    padding: 4,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 12,
-    gap: 4,
-  },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  tabBtnText: { fontSize: 13.5, fontWeight: '700' },
-  errorText: {
-    marginHorizontal: 18,
-    marginBottom: 8,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  searchBarRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 18,
-    gap: 8,
-    marginBottom: 12,
-  },
+  headerText: { flex: 1, gap: 2 },
+  headerTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, fontFamily: tf.regular },
+  headerSub: { fontSize: 14, fontFamily: tf.regular },
+  closeBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  tabSwitch: { flexDirection: 'row', marginHorizontal: 20, padding: 4, borderRadius: 999, marginBottom: 14, gap: 4 },
+  tabBtn: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  tabBtnText: { fontSize: 14, fontFamily: tf.regular },
+  errorText: { marginHorizontal: 20, marginBottom: 8, fontSize: 13, fontFamily: tf.regular },
   searchBox: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    height: 44,
-    gap: 8,
+    marginHorizontal: 20,
+    marginBottom: 14,
+    borderRadius: 999,
+    paddingLeft: 16,
+    paddingRight: 5,
+    height: 50,
+    gap: 10,
   },
-  searchInput: { flex: 1, fontSize: 14.5, paddingVertical: 0 },
-  searchGoBtn: {
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
-  searchGoText: { fontSize: 14, fontWeight: '700' },
-  listContent: { paddingHorizontal: 18, paddingBottom: 100 },
+  searchInput: { flex: 1, fontSize: 15, paddingVertical: 0, fontFamily: tf.regular },
+  searchGoBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  listContent: { paddingHorizontal: 16, paddingBottom: 120, gap: 8 },
+  sectionLabel: { fontSize: 11, letterSpacing: 1.2, marginTop: 4, marginBottom: 2, marginLeft: 4, fontFamily: tf.regular },
+  loader: { marginTop: 28 },
   trackRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 11,
+    padding: 10,
+    paddingRight: 12,
     gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
-  coverBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
+  coverBox: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   coverImg: { width: '100%', height: '100%' },
   playBadgeOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(14, 12, 24, 0.36)',
+    backgroundColor: 'rgba(17,17,22,0.32)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  trackMeta: { flex: 1, minWidth: 0 },
-  trackTitle: { fontSize: 14.5, fontWeight: '700' },
-  trackArtist: { fontSize: 12.5, marginTop: 2 },
+  playBadgeActive: { backgroundColor: 'rgba(91,78,245,0.72)' },
+  trackMeta: { flex: 1, minWidth: 0, gap: 3 },
+  trackTitle: { fontSize: 15, fontFamily: tf.regular },
+  trackSubRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#21A366' },
+  trackArtist: { fontSize: 13, flexShrink: 1, fontFamily: tf.regular },
   trackActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  iconPill: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  useBtn: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    minWidth: 46,
-    alignItems: 'center',
-  },
-  useBtnText: { fontSize: 12.5, fontWeight: '700' },
-  libraryActions: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  actionTile: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 11,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    gap: 5,
-  },
-  actionTileText: { fontSize: 12, fontWeight: '700' },
-  urlCard: { padding: 14, gap: 10, marginBottom: 12 },
-  urlInput: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-  },
-  saveUrlBtn: {
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  saveUrlText: { fontSize: 14, fontWeight: '700' },
-  uploadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginVertical: 10,
-  },
-  emptyMsg: {
-    textAlign: 'center',
-    fontSize: 14,
-    marginVertical: 20,
-    lineHeight: 20,
-  },
+  iconPill: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  useBtn: { borderRadius: 999, paddingHorizontal: 14, height: 34, minWidth: 52, alignItems: 'center', justifyContent: 'center' },
+  useBtnText: { fontSize: 13, fontFamily: tf.regular },
+  libraryActions: { flexDirection: 'row', gap: 8, marginBottom: 6 },
+  actionTile: { flex: 1, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 8 },
+  actionIcon: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  actionTileText: { fontSize: 12.5, textAlign: 'center', fontFamily: tf.regular },
+  urlCard: { padding: 14, gap: 10, marginBottom: 6, borderRadius: 22 },
+  urlInput: { borderRadius: 16, paddingHorizontal: 14, height: 46, fontSize: 14, fontFamily: tf.regular },
+  saveUrlBtn: { borderRadius: 999, height: 46, alignItems: 'center', justifyContent: 'center' },
+  saveUrlText: { fontSize: 14, fontFamily: tf.regular },
+  uploadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginVertical: 6 },
+  emptyMsg: { textAlign: 'center', fontSize: 14, marginVertical: 20, lineHeight: 20, fontFamily: tf.regular },
+  emptyMsgTight: { marginVertical: 0 },
+  emptyCard: { borderRadius: 28, padding: 24, alignItems: 'center', gap: 8 },
+  emptyIcon: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  emptyTitle: { fontSize: 18, letterSpacing: -0.4, fontFamily: tf.regular },
   miniPlayer: {
     position: 'absolute',
     left: 16,
     right: 16,
-    bottom: 16,
+    bottom: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    borderRadius: 999,
+    padding: 6,
+    paddingRight: 8,
     gap: 12,
+    shadowColor: '#111116',
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
   },
-  miniMeta: { flex: 1, minWidth: 0 },
-  miniTitle: { fontSize: 14, fontWeight: '700' },
-  miniSub: { fontSize: 12, marginTop: 1 },
-  miniPlayBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  miniCover: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
+  miniMeta: { flex: 1, minWidth: 0 },
+  miniTitle: { fontSize: 14, color: '#FFFFFF', fontFamily: tf.regular },
+  miniSub: { fontSize: 12, marginTop: 1, color: 'rgba(255,255,255,0.65)', fontFamily: tf.regular },
+  miniPlayBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D7F25A' },
 });

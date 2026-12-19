@@ -36,6 +36,7 @@ import {
 } from '@/features/settings/preferences';
 import { getChatClient } from '@/services/stream-chat';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 interface MutedChannelEntry {
   cid: string;
@@ -316,6 +317,7 @@ const styles = StyleSheet.create({
   mutedEmptyText: {
     fontSize: 14,
     textAlign: 'center',
+    fontFamily: tf.regular,
   },
   mutedList: {
     gap: 2,
@@ -329,7 +331,7 @@ const styles = StyleSheet.create({
   },
   mutedName: {
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     flex: 1,
     marginRight: 12,
   },
@@ -341,11 +343,12 @@ const styles = StyleSheet.create({
   },
   unmuteText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   mutedDesc: {
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 12,
+    fontFamily: tf.regular,
   },
 });

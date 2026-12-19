@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../../../theme/useTheme';
 import { formatAudioDuration } from '../AudioRecording/audioTypes';
 import { ReadReceiptTicks } from '../ReadReceiptTicks';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface CircularVideoNoteBubbleProps {
   uri: string;
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
   },
   senderLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     marginLeft: 6,
   },
   circleFrame: {
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
   durationText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   muteBadge: {
     position: 'absolute',
@@ -220,5 +221,6 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
+    fontFamily: tf.regular,
   },
 });

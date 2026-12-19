@@ -28,6 +28,7 @@ import {
   formatJoinedDate,
   type ProfileData,
 } from '../types';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface ProfileScreenProps {
   user: ProfileData;
@@ -186,13 +187,14 @@ const st = StyleSheet.create({
   },
   name: {
     fontSize: 26,
-    fontWeight: '800',
+    fontFamily: tf.display,
     marginTop: 16,
     textAlign: 'center',
   },
   username: {
     fontSize: 15,
     marginTop: 4,
+    fontFamily: tf.regular,
   },
   about: {
     fontSize: 15,
@@ -200,6 +202,7 @@ const st = StyleSheet.create({
     textAlign: 'center',
     marginTop: 10,
     paddingHorizontal: 8,
+    fontFamily: tf.regular,
   },
   editButton: {
     alignSelf: 'stretch',
@@ -209,5 +212,6 @@ const st = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     marginTop: 16,
+    fontFamily: tf.regular,
   },
 });

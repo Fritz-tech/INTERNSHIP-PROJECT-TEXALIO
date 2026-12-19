@@ -14,6 +14,7 @@ import {
   isEmail,
 } from './AuthUI';
 import { getAuthErrorCode, getAuthErrorMessage } from '../utils/auth-errors';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface LoginScreenProps {
   initialEmail?: string;
@@ -209,5 +210,6 @@ const s = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 12,
     lineHeight: 18,
+    fontFamily: tf.regular,
   },
 });

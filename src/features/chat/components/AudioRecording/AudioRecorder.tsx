@@ -26,6 +26,7 @@ import {
   type ChatAudioAttachment,
   type RecordedAudioAttachment,
 } from './audioTypes';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface UseChatAudioRecorderOptions {
   /** Called right before requesting mic / starting recording (close pickers & keyboard). */
@@ -370,7 +371,7 @@ export function AudioRecorderBar({
           },
         ]}
       >
-        <Text style={{ color: colors.danger, fontSize: 13, fontWeight: '700' }}>
+        <Text style={{ color: colors.danger, fontSize: 13, fontFamily: tf.bold }}>
           Cancel
         </Text>
       </Pressable>

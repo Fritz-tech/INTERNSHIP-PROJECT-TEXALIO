@@ -22,6 +22,7 @@ import {
   type PlaybackSpeed,
   type VoiceMessageAttachment,
 } from './voiceMessageTypes';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface VoiceMessagePlayerProps {
   attachment: VoiceMessageAttachment;
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
   },
   durationText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   rightMeta: {
     flexDirection: 'row',
@@ -324,13 +325,15 @@ const styles = StyleSheet.create({
   },
   speedText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   timeText: {
     fontSize: 12,
     opacity: 0.9,
+    fontFamily: tf.regular,
   },
   errorText: {
     fontSize: 12,
+    fontFamily: tf.regular,
   },
 });

@@ -20,6 +20,7 @@ import {
   isGifProviderConfigured,
   type GifItem,
 } from './gifTypes';
+import { fonts as tf } from '@/theme/tokens';
 
 /**
  * GifPicker: UI ONLY.
@@ -312,7 +313,7 @@ export function GifPicker({ onSend, onClose, height = 340 }: GifPickerProps) {
                     <Text
                       style={{
                         fontSize: 13,
-                        fontWeight: '600',
+                        fontFamily: tf.semibold,
                         color: selected ? colors.onAccent : colors.accentText,
                       }}
                     >
@@ -437,6 +438,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     paddingVertical: 0,
+    fontFamily: tf.regular,
   },
   closeButton: {
     width: 44,
@@ -480,10 +482,11 @@ const styles = StyleSheet.create({
   },
   tileEmoji: {
     fontSize: 32,
+    fontFamily: tf.regular,
   },
   tileTitle: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     color: '#1E1B2E',
   },
   gifBadge: {
@@ -498,7 +501,7 @@ const styles = StyleSheet.create({
   gifBadgeText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     letterSpacing: 0.5,
   },
   previewContainer: {
@@ -523,6 +526,7 @@ const styles = StyleSheet.create({
   },
   previewEmoji: {
     fontSize: 56,
+    fontFamily: tf.regular,
   },
   placeholderTitle: {
     color: '#1E1B2E',

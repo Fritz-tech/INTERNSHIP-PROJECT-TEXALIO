@@ -12,6 +12,7 @@ import {
 import { useTheme } from '@/theme/useTheme';
 
 import { SettingsButton, SettingsField } from './SettingsUI';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface ConfirmModalProps {
   visible: boolean;
@@ -133,12 +134,12 @@ const st = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     alignSelf: 'center',
-    borderRadius: 24,
+    borderRadius: 28,
     padding: 20,
   },
   title: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: tf.display,
     textAlign: 'center',
   },
   message: {
@@ -147,6 +148,7 @@ const st = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
     marginBottom: 20,
+    fontFamily: tf.regular,
   },
   actions: {
     flexDirection: 'row',

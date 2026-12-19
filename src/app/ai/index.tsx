@@ -83,6 +83,7 @@ import {
 } from '@/features/ai/texaloAiService';
 import { authClient } from '@/services/auth-client';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 interface StagedImageAttachment {
   uri: string;
@@ -1382,16 +1383,16 @@ const styles = StyleSheet.create({
   },
   gIconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   gTitleBtn: { flex: 1, alignItems: 'center' },
-  gTitle: { fontSize: 18, letterSpacing: -0.4 },
+  gTitle: { fontSize: 18, letterSpacing: -0.4, fontFamily: tf.regular },
   gTitleSubRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  gTitleSub: { fontSize: 12 },
+  gTitleSub: { fontSize: 12, fontFamily: tf.regular },
   gHeaderRight: { flexDirection: 'row', alignItems: 'center', minWidth: 40, justifyContent: 'flex-end' },
   gScroll: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 20, gap: 22 },
   gScrollEmpty: { flexGrow: 1, justifyContent: 'center' },
   gEmpty: { gap: 26 },
   gGreeting: { gap: 4 },
-  gHello: { fontSize: 34, lineHeight: 40, letterSpacing: -1.2 },
-  gHelloSub: { fontSize: 26, lineHeight: 32, letterSpacing: -0.8 },
+  gHello: { fontSize: 34, lineHeight: 40, letterSpacing: -1.2, fontFamily: tf.regular },
+  gHelloSub: { fontSize: 26, lineHeight: 32, letterSpacing: -0.8, fontFamily: tf.regular },
   gCards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gCard: {
     flexBasis: '47%',
@@ -1403,10 +1404,10 @@ const styles = StyleSheet.create({
     minHeight: 118,
   },
   gCardIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  gCardTitle: { fontSize: 15 },
-  gCardSub: { fontSize: 13, lineHeight: 18 },
+  gCardTitle: { fontSize: 15, fontFamily: tf.regular },
+  gCardSub: { fontSize: 13, lineHeight: 18, fontFamily: tf.regular },
   gTry: { gap: 2 },
-  gTryLabel: { fontSize: 11, letterSpacing: 1.1, marginBottom: 6 },
+  gTryLabel: { fontSize: 11, letterSpacing: 1.1, marginBottom: 6, fontFamily: tf.regular },
   gTryRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1414,11 +1415,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  gTryText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  gTryText: { flex: 1, fontSize: 15, lineHeight: 21, fontFamily: tf.regular },
   gUserRow: { alignItems: 'flex-end', gap: 6, paddingLeft: 48 },
   gUserMedia: { width: 200, height: 200, borderRadius: 18, overflow: 'hidden' },
   gUserBubble: { borderRadius: 22, borderTopRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 },
-  gUserText: { fontSize: 16, lineHeight: 23 },
+  gUserText: { fontSize: 16, lineHeight: 23, fontFamily: tf.regular },
   gAiRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   gAvatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   gAiBody: { flex: 1, gap: 12, minWidth: 0 },
@@ -1433,9 +1434,9 @@ const styles = StyleSheet.create({
   gActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   gActionBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   gActionPill: { height: 30, paddingHorizontal: 12, borderRadius: 15, borderWidth: 1, justifyContent: 'center' },
-  gActionText: { fontSize: 13 },
+  gActionText: { fontSize: 13, fontFamily: tf.regular },
   gThinking: { gap: 10, paddingTop: 4 },
-  gThinkingLabel: { fontSize: 14 },
+  gThinkingLabel: { fontSize: 14, fontFamily: tf.regular },
   gComposerWrap: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, gap: 8 },
   gComposer: {
     borderRadius: 28,
@@ -1467,6 +1468,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 6,
     textAlignVertical: 'top',
+    fontFamily: tf.regular,
   },
   gComposerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   gToolBtn: {
@@ -1487,7 +1489,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     maxWidth: 170,
   },
-  gModePillText: { fontSize: 13, flexShrink: 1 },
+  gModePillText: { fontSize: 13, flexShrink: 1, fontFamily: tf.regular },
   gSend: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   gSheet: {
     borderTopLeftRadius: 28,
@@ -1499,11 +1501,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   gSheetGrip: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 8 },
-  gSheetTitle: { fontSize: 20, letterSpacing: -0.4, paddingHorizontal: 8, paddingBottom: 8 },
+  gSheetTitle: { fontSize: 20, letterSpacing: -0.4, paddingHorizontal: 8, paddingBottom: 8, fontFamily: tf.regular },
   gSheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16 },
   gSheetIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  gSheetRowTitle: { fontSize: 15 },
-  gSheetRowSub: { fontSize: 12.5, lineHeight: 17 },
+  gSheetRowTitle: { fontSize: 15, fontFamily: tf.regular },
+  gSheetRowSub: { fontSize: 12.5, lineHeight: 17, fontFamily: tf.regular },
   safe: { flex: 1 },
   flex: { flex: 1 },
   header: {
@@ -1539,12 +1541,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: tf.bold,
     letterSpacing: -0.3,
   },
   headerSub: {
     fontSize: 12,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   modesWrap: {
     paddingVertical: 10,
@@ -1563,7 +1566,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -1586,7 +1589,7 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: tf.display,
   },
   heroSub: {
     fontSize: 14.5,
@@ -1594,6 +1597,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginTop: 6,
     marginBottom: 18,
+    fontFamily: tf.regular,
   },
   startersWrap: {
     width: '100%',
@@ -1607,7 +1611,7 @@ const styles = StyleSheet.create({
   },
   starterText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   bubbleWrap: {
     width: '100%',
@@ -1660,10 +1664,12 @@ const styles = StyleSheet.create({
   bubbleText: {
     fontSize: 15,
     lineHeight: 22,
+    fontFamily: tf.regular,
   },
   noteCaption: {
     fontSize: 12,
     fontStyle: 'italic',
+    fontFamily: tf.regular,
   },
   bubbleActions: {
     flexDirection: 'row',
@@ -1681,7 +1687,7 @@ const styles = StyleSheet.create({
   },
   actionChipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   thinkingRow: {
     flexDirection: 'row',
@@ -1690,6 +1696,7 @@ const styles = StyleSheet.create({
   },
   thinkingText: {
     fontSize: 13.5,
+    fontFamily: tf.regular,
   },
   stagedBar: {
     flexDirection: 'row',
@@ -1714,7 +1721,7 @@ const styles = StyleSheet.create({
   stagedLabel: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   stagedClose: {
     width: 36,
@@ -1746,6 +1753,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 15,
+    fontFamily: tf.regular,
   },
   sendBtn: {
     width: 46,
@@ -1764,7 +1772,7 @@ const styles = StyleSheet.create({
   },
   modelsHeaderText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   activeModelsStripWrap: {
     paddingBottom: 8,
@@ -1779,11 +1787,11 @@ const styles = StyleSheet.create({
   },
   modelPillTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   modelPillSub: {
     fontSize: 11,
-    fontWeight: '500',
+    fontFamily: tf.medium,
     marginTop: 1,
   },
   modelsSectionCard: {
@@ -1803,11 +1811,11 @@ const styles = StyleSheet.create({
   },
   modelsSectionTitle: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontFamily: tf.bold,
   },
   modelsSeeAll: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   modelsShowcaseList: {
     gap: 9,
@@ -1822,11 +1830,11 @@ const styles = StyleSheet.create({
   },
   modelCardName: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   modelCardMeta: {
     fontSize: 11.5,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
   generatedModelBadge: {
     alignSelf: 'flex-start',
@@ -1839,7 +1847,7 @@ const styles = StyleSheet.create({
   },
   generatedModelBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   modalBackdrop: {
     flex: 1,
@@ -1862,7 +1870,7 @@ const styles = StyleSheet.create({
   },
   modelsModalTitle: {
     fontSize: 19,
-    fontWeight: '800',
+    fontFamily: tf.bold,
   },
   modalTabsRow: {
     flexDirection: 'row',
@@ -1884,6 +1892,7 @@ const styles = StyleSheet.create({
   modalSearchInput: {
     flex: 1,
     fontSize: 14.5,
+    fontFamily: tf.regular,
   },
   modalListContent: {
     paddingHorizontal: 18,
@@ -1906,7 +1915,7 @@ const styles = StyleSheet.create({
   },
   modalModelName: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     flexShrink: 1,
   },
   providerChip: {
@@ -1916,11 +1925,12 @@ const styles = StyleSheet.create({
   },
   providerChipText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   modalModelId: {
     fontSize: 12,
     marginTop: 3,
+    fontFamily: tf.regular,
   },
   selectedTag: {
     paddingHorizontal: 9,
@@ -1929,6 +1939,6 @@ const styles = StyleSheet.create({
   },
   selectedTagText: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 });

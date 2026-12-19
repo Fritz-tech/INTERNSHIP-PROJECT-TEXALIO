@@ -23,6 +23,7 @@ import {
   hydrateSoundPreferences,
   resolveAudioSourceById,
 } from './soundPreferences';
+import { fonts as tf } from '@/theme/tokens';
 
 interface SmsBannerPayload {
   id: string;
@@ -272,9 +273,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  sender: { fontSize: 15, fontWeight: '800', flex: 1 },
-  badgeLabel: { fontSize: 12, fontWeight: '600' },
-  msg: { fontSize: 13.5, marginTop: 2, lineHeight: 18 },
+  sender: { fontSize: 15, fontFamily: tf.bold, flex: 1 },
+  badgeLabel: { fontSize: 12, fontFamily: tf.semibold },
+  msg: { fontSize: 13.5, marginTop: 2, lineHeight: 18, fontFamily: tf.regular },
   closeCircle: {
     width: 26,
     height: 26,

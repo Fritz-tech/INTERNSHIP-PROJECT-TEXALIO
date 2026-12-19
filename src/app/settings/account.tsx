@@ -25,6 +25,7 @@ import { fetchAuthenticatedBackend } from '@/services/backend-api';
 import { disconnectFromChat } from '@/services/stream-chat';
 import { disconnectFromVideo } from '@/services/stream-video';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export default function AccountSettingsScreen() {
   const router = useRouter();
@@ -326,6 +327,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 12,
     marginLeft: 4,
+    fontFamily: tf.regular,
   },
   deleteCard: {
     borderRadius: 16,
@@ -336,7 +338,7 @@ const styles = StyleSheet.create({
   },
   deleteLabel: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   removeWrap: {
     alignItems: 'center',
@@ -344,11 +346,12 @@ const styles = StyleSheet.create({
   },
   removeText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   sheetDesc: {
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 14,
+    fontFamily: tf.regular,
   },
 });

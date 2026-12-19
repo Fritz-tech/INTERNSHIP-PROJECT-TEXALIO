@@ -20,6 +20,7 @@ import {
   type StickerItem,
 } from './stickerData';
 import { useRecentStickers } from './useRecentStickers';
+import { fonts as tf } from '@/theme/tokens';
 
 /**
  * StickerPicker: UI ONLY.
@@ -359,6 +360,7 @@ const styles = StyleSheet.create({
   },
   tabEmoji: {
     fontSize: 20,
+    fontFamily: tf.regular,
   },
   sectionRow: {
     flexDirection: 'row',
@@ -378,10 +380,11 @@ const styles = StyleSheet.create({
   },
   stickerGlyph: {
     fontSize: 34,
+    fontFamily: tf.regular,
   },
   stickerLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     color: '#1E1B2E',
   },
   empty: {

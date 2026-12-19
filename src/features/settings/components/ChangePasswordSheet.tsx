@@ -5,6 +5,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { SettingsButton, SettingsField } from './SettingsUI';
 import { Sheet } from './Sheet';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface ChangePasswordPayload {
   currentPassword: string;
@@ -140,5 +141,6 @@ const st = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     marginBottom: 12,
+    fontFamily: tf.regular,
   },
 });

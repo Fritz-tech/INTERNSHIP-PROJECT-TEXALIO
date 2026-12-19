@@ -13,6 +13,7 @@ import {
 import { useTheme } from '../../../../theme/useTheme';
 import { EMOJI_CATEGORIES, EmojiCategoryId } from './emojiData';
 import { useRecentEmojis } from './useRecentEmojis';
+import { fonts as tf } from '@/theme/tokens';
 
 /**
  * EmojiPicker: UI ONLY.
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
   container: { borderTopWidth: StyleSheet.hairlineWidth },
   tabBar: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   tab: { width: TAB_SIZE, height: TAB_SIZE, alignItems: 'center', justifyContent: 'center' },
-  tabEmoji: { fontSize: 22 },
+  tabEmoji: { fontSize: 22, fontFamily: tf.regular },
   cell: { alignItems: 'center', justifyContent: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
 });

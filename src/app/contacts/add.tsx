@@ -31,6 +31,7 @@ import {
   openDirectChannel,
 } from '@/services/stream-chat';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export default function AddContactScreen() {
   const router = useRouter();
@@ -409,11 +410,13 @@ const styles = StyleSheet.create({
     fontSize: 30,
     letterSpacing: -0.7,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   subtitle: {
     fontSize: 14,
     marginTop: 4,
     marginBottom: 16,
+    fontFamily: tf.regular,
   },
   searchWrap: {
     flexDirection: 'row',
@@ -429,6 +432,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 0,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   clearBtn: {
     width: 32,
@@ -445,14 +449,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 24,
   },
-  groupPromptTitle: { fontSize: 15, includeFontPadding: false },
-  groupPromptSub: { fontSize: 13, marginTop: 2 },
+  groupPromptTitle: { fontSize: 15, includeFontPadding: false, fontFamily: tf.regular },
+  groupPromptSub: { fontSize: 13, marginTop: 2, fontFamily: tf.regular },
   sectionLabel: {
     fontSize: 12,
     letterSpacing: 0.9,
     marginLeft: 2,
     marginBottom: 8,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   row: {
     flexDirection: 'row',
@@ -471,10 +476,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarImg: { width: 44, height: 44, borderRadius: 22 },
-  avatarText: { fontSize: 16 },
+  avatarText: { fontSize: 16, fontFamily: tf.regular },
   body: { flex: 1, minWidth: 0 },
-  name: { fontSize: 15.5, includeFontPadding: false },
-  sub: { fontSize: 12.5, marginTop: 2 },
+  name: { fontSize: 15.5, includeFontPadding: false, fontFamily: tf.regular },
+  sub: { fontSize: 12.5, marginTop: 2, fontFamily: tf.regular },
   msgBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -483,7 +488,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  msgBtnText: { fontSize: 13, includeFontPadding: false },
+  msgBtnText: { fontSize: 13, includeFontPadding: false, fontFamily: tf.regular },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 72 },
   emptyCard: {
     paddingVertical: 32,
@@ -491,6 +496,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  emptyTitle: { fontSize: 16 },
-  hint: { textAlign: 'center', fontSize: 14, lineHeight: 20 },
+  emptyTitle: { fontSize: 16, fontFamily: tf.regular },
+  hint: { textAlign: 'center', fontSize: 14, lineHeight: 20, fontFamily: tf.regular },
 });

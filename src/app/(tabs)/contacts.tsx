@@ -48,6 +48,7 @@ import {
 } from '@/services/stream-chat';
 import { getAvatarColors } from '@/theme/avatarTints';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 interface ContactEntry {
   id: string;
@@ -563,6 +564,7 @@ const styles = StyleSheet.create({
     fontSize: 34,
     letterSpacing: -0.6,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   addBtn: {
     minHeight: 40,
@@ -575,6 +577,7 @@ const styles = StyleSheet.create({
   addBtnText: {
     fontSize: 13.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   searchBox: {
     flexDirection: 'row',
@@ -590,6 +593,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 0,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   clearBtn: {
     width: 32,
@@ -614,6 +618,7 @@ const styles = StyleSheet.create({
     marginLeft: 2,
     marginBottom: 8,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   contactRow: {
     flexDirection: 'row',
@@ -641,7 +646,7 @@ const styles = StyleSheet.create({
   },
   avatarInitial: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   onlineDot: {
     position: 'absolute',
@@ -659,11 +664,13 @@ const styles = StyleSheet.create({
   rowName: {
     fontSize: 15.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   rowSub: {
     fontSize: 13,
     marginTop: 2,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   dividerAction: {
     height: StyleSheet.hairlineWidth,
@@ -682,12 +689,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     marginTop: 4,
+    fontFamily: tf.regular,
   },
   emptySub: {
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 10,
     lineHeight: 20,
+    fontFamily: tf.regular,
   },
   findBtn: {
     minHeight: 44,
@@ -697,5 +706,6 @@ const styles = StyleSheet.create({
   },
   findBtnText: {
     fontSize: 14.5,
+    fontFamily: tf.regular,
   },
 });

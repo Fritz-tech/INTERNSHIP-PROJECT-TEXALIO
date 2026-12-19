@@ -20,6 +20,7 @@ import {
   fetchDiscoveredUsers,
 } from '../../services/stream-chat';
 import { useTheme } from '../../theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 function UserAvatarCircle({
   name,
@@ -372,11 +373,12 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   headerSubtitle: {
     fontSize: 12,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   createPill: {
     minHeight: 44,
@@ -388,7 +390,7 @@ const styles = StyleSheet.create({
   },
   createPillText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   formSection: {
     paddingHorizontal: 16,
@@ -401,7 +403,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 16,
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   searchInput: {
     height: 46,
@@ -409,10 +411,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 16,
     fontSize: 15,
+    fontFamily: tf.regular,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
   selectedChipsRow: {
     gap: 8,
@@ -425,7 +428,7 @@ const styles = StyleSheet.create({
   },
   selectedChipText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     maxWidth: 140,
   },
   listContent: {
@@ -436,19 +439,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: 20,
     gap: 12,
   },
   avatarText: {
     color: '#1E1B2E',
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   userName: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   checkbox: {
     width: 24,
@@ -466,5 +468,6 @@ const styles = StyleSheet.create({
   },
   helperText: {
     fontSize: 14,
+    fontFamily: tf.regular,
   },
 });

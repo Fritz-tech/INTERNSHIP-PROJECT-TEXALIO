@@ -17,6 +17,7 @@ import {
   useThemePreference,
 } from '@/theme/themePreference';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 const APPEARANCE_OPTIONS: { value: ThemePreference; label: string; subtitle?: string }[] = [
   { value: 'light', label: 'Light' },
@@ -133,5 +134,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginLeft: 4,
     lineHeight: 20,
+    fontFamily: tf.regular,
   },
 });

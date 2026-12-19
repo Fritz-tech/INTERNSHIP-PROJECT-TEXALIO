@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TAB_BAR_GAP, TAB_BAR_HEIGHT } from '@/theme/tokens';
+import { TAB_BAR_GAP, TAB_BAR_HEIGHT, fonts as tf } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
@@ -136,6 +136,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   badge: {
     position: 'absolute',

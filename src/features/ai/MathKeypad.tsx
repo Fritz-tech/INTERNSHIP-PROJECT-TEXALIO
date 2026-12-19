@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 /** A key inserts `insert`; the caret lands `back` characters before its end. */
 interface MathKey {
@@ -212,10 +213,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
   },
-  actionText: { fontSize: 13 },
+  actionText: { fontSize: 13, fontFamily: tf.regular },
   tabs: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tab: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center' },
-  tabText: { fontSize: 13 },
+  tabText: { fontSize: 13, fontFamily: tf.regular },
   backspace: {
     marginLeft: 'auto',
     width: 44,
@@ -235,5 +236,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keyText: { fontSize: 17 },
+  keyText: { fontSize: 17, fontFamily: tf.regular },
 });

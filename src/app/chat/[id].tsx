@@ -93,6 +93,7 @@ import {
 import { useChannelPeerPresence } from '../../features/chat/useChannelPeerPresence';
 import { getAvatarColors } from '../../theme/avatarTints';
 import { useTheme } from '../../theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 function removeLastGrapheme(text: string): string {
   if (!text) return '';
@@ -1464,6 +1465,7 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 17,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
 
   contactInfo: {
@@ -1475,6 +1477,7 @@ const styles = StyleSheet.create({
   contactName: {
     fontSize: 16,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
 
   onlineRow: {
@@ -1491,6 +1494,7 @@ const styles = StyleSheet.create({
 
   onlineText: {
     fontSize: 12,
+    fontFamily: tf.regular,
   },
 
   callButton: {
@@ -1514,12 +1518,12 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
 
   retryText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 
   messageArea: {
@@ -1546,7 +1550,7 @@ const styles = StyleSheet.create({
   reminderStripText: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   reminderDonePill: {
     borderRadius: 999,
@@ -1555,11 +1559,11 @@ const styles = StyleSheet.create({
   },
   reminderDoneText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   reminderAddText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 
   messageContent: {
@@ -1583,17 +1587,18 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 
   emptySubtitle: {
     fontSize: 14,
     textAlign: 'center',
+    fontFamily: tf.regular,
   },
 
   groupSenderLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 
   messageBubble: {
@@ -1617,6 +1622,7 @@ const styles = StyleSheet.create({
   messageText: {
     fontSize: 15,
     lineHeight: 21,
+    fontFamily: tf.regular,
   },
 
   metaRow: {
@@ -1629,6 +1635,7 @@ const styles = StyleSheet.create({
   messageMeta: {
     fontSize: 11,
     opacity: 0.9,
+    fontFamily: tf.regular,
   },
 
   incomingMeta: {
@@ -1695,6 +1702,7 @@ const styles = StyleSheet.create({
     paddingTop: 13,
     paddingBottom: 13,
     fontSize: 15,
+    fontFamily: tf.regular,
   },
 
   mediaActionsGroup: {

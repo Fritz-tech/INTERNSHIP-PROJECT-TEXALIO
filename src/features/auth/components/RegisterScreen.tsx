@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { AuthButton, AuthField, AuthFooterLine, AuthScreen, AuthTitle, isEmail } from './AuthUI';
 import { getAuthErrorCode, getAuthErrorMessage } from '../utils/auth-errors';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface RegisterSuccessPayload {
   name: string;
@@ -259,5 +260,6 @@ const s = StyleSheet.create({
   errorBannerText: {
     fontSize: 13,
     lineHeight: 18,
+    fontFamily: tf.regular,
   },
 });

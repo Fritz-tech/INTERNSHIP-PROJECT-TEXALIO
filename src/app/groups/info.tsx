@@ -23,6 +23,7 @@ import {
   getChatClient,
 } from '../../services/stream-chat';
 import { useTheme } from '../../theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 interface GroupMemberRow {
   id: string;
@@ -422,7 +423,7 @@ export default function GroupInfoScreen() {
                             <Text
                               style={{
                                 color: colors.onAccent,
-                                fontWeight: '800',
+                                fontFamily: tf.bold,
                               }}
                             >
                               ✓
@@ -543,24 +544,25 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   headerSubtitle: {
     fontSize: 12,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   content: {
     padding: 16,
     gap: 14,
   },
   errorCard: {
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 12,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -570,16 +572,15 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     letterSpacing: 1,
   },
   actionLink: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   addCard: {
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 24,
     padding: 14,
     gap: 10,
   },
@@ -589,9 +590,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     fontSize: 14,
+    fontFamily: tf.regular,
   },
   membersCard: {
-    borderRadius: 20,
+    borderRadius: 24,
     paddingHorizontal: 14,
     overflow: 'hidden',
   },
@@ -604,7 +606,7 @@ const styles = StyleSheet.create({
   avatarText: {
     color: '#1E1B2E',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   onlineDot: {
     position: 'absolute',
@@ -622,10 +624,11 @@ const styles = StyleSheet.create({
   memberName: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   memberStatus: {
     fontSize: 12,
+    fontFamily: tf.regular,
   },
   checkbox: {
     width: 24,
@@ -637,14 +640,14 @@ const styles = StyleSheet.create({
   },
   addConfirmBtn: {
     height: 44,
-    borderRadius: 14,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
   addConfirmText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   separator: {
     height: 1,
@@ -652,7 +655,7 @@ const styles = StyleSheet.create({
   },
   leaveButton: {
     height: 48,
-    borderRadius: 16,
+    borderRadius: 999,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -660,7 +663,7 @@ const styles = StyleSheet.create({
   },
   leaveText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   centerBox: {
     alignItems: 'center',
@@ -670,5 +673,6 @@ const styles = StyleSheet.create({
   },
   helperText: {
     fontSize: 14,
+    fontFamily: tf.regular,
   },
 });

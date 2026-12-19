@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScalePressable } from '@/components/ScalePressable';
 import { TextlioMark, TextlioWordmark } from '@/components/TextlioLogo';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface WelcomeScreenProps {
   onRegister: () => void;
@@ -202,6 +203,7 @@ const st = StyleSheet.create({
     fontSize: 12.5,
     color: '#FFFFFF',
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   sheet: {
     borderTopLeftRadius: 32,
@@ -220,12 +222,14 @@ const st = StyleSheet.create({
     lineHeight: 35,
     letterSpacing: -0.6,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   subhead: {
     fontSize: 15,
     lineHeight: 22,
     marginTop: 10,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   featureRow: {
     flexDirection: 'row',
@@ -244,6 +248,7 @@ const st = StyleSheet.create({
   featureText: {
     fontSize: 13,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   ctaGroup: {
     gap: 10,
@@ -258,6 +263,7 @@ const st = StyleSheet.create({
   primaryBtnText: {
     fontSize: 16,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   secondaryBtn: {
     minHeight: 54,
@@ -268,5 +274,6 @@ const st = StyleSheet.create({
   secondaryBtnText: {
     fontSize: 15.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
 });

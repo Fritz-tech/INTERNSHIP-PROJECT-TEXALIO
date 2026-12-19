@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { fonts as tf } from '@/theme/tokens';
 
 export const callColors = {
   bg: '#0C0C10',
@@ -225,7 +226,7 @@ export function CallAvatar({
           <Text
             style={{
               fontSize: Math.round(size * 0.42),
-              fontWeight: '800',
+              fontFamily: tf.bold,
               color: callColors.bg,
             }}
           >
@@ -282,6 +283,7 @@ const styles = StyleSheet.create({
     color: callColors.text,
     fontSize: 13,
     marginTop: 8,
+    fontFamily: tf.regular,
   },
   controls: {
     flexDirection: 'row',
@@ -308,6 +310,6 @@ const styles = StyleSheet.create({
   pillText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
 });

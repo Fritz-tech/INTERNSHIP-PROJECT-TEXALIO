@@ -21,7 +21,7 @@ import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { ElegantBackdrop } from '@/components/GlassUI';
 import { ScalePressable } from '@/components/ScalePressable';
-import { fonts as themeFonts } from '@/theme/tokens';
+import { fonts as themeFonts, fonts as tf } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export interface SettingsScreenContainerProps {
@@ -322,7 +322,7 @@ export function SettingsAvatar({
       <Text
         style={{
           color: color ?? colors.accentText,
-          fontWeight: '700',
+          fontFamily: tf.bold,
           fontSize: Math.round(size * 0.4),
         }}
       >
@@ -372,6 +372,7 @@ const s = StyleSheet.create({
     fontSize: 15,
     marginTop: 6,
     lineHeight: 22,
+    fontFamily: tf.regular,
   },
   fieldWrap: {
     marginBottom: 16,
@@ -383,10 +384,11 @@ const s = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   counter: {
     fontSize: 12,
+    fontFamily: tf.regular,
   },
   inputWrap: {
     flexDirection: 'row',
@@ -402,17 +404,19 @@ const s = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     fontSize: 16,
+    fontFamily: tf.regular,
   },
   inputMultiline: {
     minHeight: 88,
   },
   toggle: {
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     marginLeft: 8,
   },
   error: {
     fontSize: 12,
     marginTop: 4,
+    fontFamily: tf.regular,
   },
   button: {
     borderRadius: 999,
@@ -434,10 +438,10 @@ const s = StyleSheet.create({
   },
   buttonText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   link: {
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     fontSize: 14,
   },
 });

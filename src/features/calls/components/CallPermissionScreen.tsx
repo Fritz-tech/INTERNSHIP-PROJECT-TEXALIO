@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { MissingCallPermission } from '../../../services/callPermissions';
 import { useTheme } from '../../../theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 const COPY: Record<MissingCallPermission, string> = {
   both: 'Camera and microphone are off',
@@ -126,11 +127,11 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: tf.display,
   },
   linkText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     textAlign: 'center',
   },
   body: {
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: tf.display,
     textAlign: 'center',
     marginTop: 28,
   },
@@ -158,6 +159,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 10,
     lineHeight: 24,
+    fontFamily: tf.regular,
   },
   button: {
     alignSelf: 'stretch',
@@ -169,7 +171,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   voiceOnlyWrap: {
     marginTop: 24,

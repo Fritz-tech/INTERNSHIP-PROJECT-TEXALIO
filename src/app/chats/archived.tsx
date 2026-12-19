@@ -27,6 +27,7 @@ import {
   useArchivedChats,
 } from '@/services/archiving';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export default function ArchivedChatsScreen() {
   const router = useRouter();
@@ -241,18 +242,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 30,
-    fontWeight: '800',
+    fontFamily: tf.display,
     letterSpacing: -0.6,
   },
   sub: {
     fontSize: 14,
     marginTop: 4,
     marginBottom: 16,
+    fontFamily: tf.regular,
   },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 999,
     borderWidth: 1,
     paddingHorizontal: 14,
     height: 46,
@@ -263,6 +265,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     paddingVertical: 0,
+    fontFamily: tf.regular,
   },
   emptyCard: {
     alignItems: 'center',
@@ -272,13 +275,14 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     marginTop: 6,
   },
   emptySub: {
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
+    fontFamily: tf.regular,
   },
   row: {
     flexDirection: 'row',
@@ -302,7 +306,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   rowBody: {
     flex: 1,
@@ -310,11 +314,12 @@ const styles = StyleSheet.create({
   },
   rowName: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   rowPreview: {
     fontSize: 13.5,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   unarchivePill: {
     borderWidth: 1.4,
@@ -324,7 +329,7 @@ const styles = StyleSheet.create({
   },
   unarchiveText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

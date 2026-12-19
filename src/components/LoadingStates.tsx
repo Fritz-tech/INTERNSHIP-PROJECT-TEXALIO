@@ -10,6 +10,7 @@ import {
 import { useTheme } from '@/theme/useTheme';
 
 import { ScalePressable } from './ScalePressable';
+import { fonts as tf } from '@/theme/tokens';
 
 const ROW_WIDTHS: [number, number][] = [
   [52, 78],
@@ -264,6 +265,7 @@ const styles = StyleSheet.create({
     fontSize: 19,
     textAlign: 'center',
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   errorSubtitle: {
     fontSize: 14.5,
@@ -271,6 +273,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
     marginBottom: 24,
+    fontFamily: tf.regular,
   },
   retryButton: {
     minHeight: 48,
@@ -283,5 +286,6 @@ const styles = StyleSheet.create({
   retryText: {
     fontSize: 15,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
 });

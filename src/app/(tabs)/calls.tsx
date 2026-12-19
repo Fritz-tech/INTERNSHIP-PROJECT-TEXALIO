@@ -32,6 +32,7 @@ import {
 } from '../../features/calls/useCallHistory';
 import { getAvatarColors } from '../../theme/avatarTints';
 import { useTheme } from '../../theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 const CallHistoryAvatar = memo(function CallHistoryAvatar({
   id,
@@ -389,11 +390,13 @@ const styles = StyleSheet.create({
     fontSize: 34,
     letterSpacing: -0.6,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   pageSubtitle: {
     fontSize: 14,
     marginTop: 4,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   errorBanner: {
     borderWidth: 1,
@@ -408,9 +411,11 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 13,
+    fontFamily: tf.regular,
   },
   retryLink: {
     fontSize: 13,
+    fontFamily: tf.regular,
   },
   row: {
     minHeight: 74,
@@ -435,7 +440,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   rowDetails: {
     flex: 1,
@@ -445,6 +450,7 @@ const styles = StyleSheet.create({
   peerName: {
     fontSize: 15.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   metaRow: {
     flexDirection: 'row',
@@ -455,6 +461,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   callBackBtn: {
     width: 44,
@@ -485,12 +492,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     marginTop: 4,
+    fontFamily: tf.regular,
   },
   emptySub: {
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 8,
+    fontFamily: tf.regular,
   },
   emptyCta: {
     minHeight: 44,
@@ -500,5 +509,6 @@ const styles = StyleSheet.create({
   },
   emptyCtaText: {
     fontSize: 14.5,
+    fontFamily: tf.regular,
   },
 });

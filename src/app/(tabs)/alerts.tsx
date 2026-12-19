@@ -42,6 +42,7 @@ import {
 } from '@/services/stream-chat';
 import { getAvatarColors } from '@/theme/avatarTints';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 interface NotificationItem {
   id: string;
@@ -861,11 +862,13 @@ const styles = StyleSheet.create({
     fontSize: 34,
     letterSpacing: -0.6,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   pageSubtitle: {
     fontSize: 14,
     marginTop: 4,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   headerActionPill: {
     minHeight: 40,
@@ -879,6 +882,7 @@ const styles = StyleSheet.create({
   headerActionText: {
     fontSize: 13.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -891,10 +895,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 0.9,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   sectionLink: {
     fontSize: 13.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   statusCard: {
     paddingVertical: 12,
@@ -939,23 +945,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statusInitial: { fontSize: 18 },
+  statusInitial: { fontSize: 18, fontFamily: tf.regular },
   statusTextPreview: {
     color: '#FFFFFF',
     fontSize: 10,
     lineHeight: 12,
     textAlign: 'center',
     paddingHorizontal: 4,
+    fontFamily: tf.regular,
   },
   statusErrorRow: {
     paddingHorizontal: 16,
     paddingTop: 10,
   },
-  statusErrorText: { fontSize: 13 },
+  statusErrorText: { fontSize: 13, fontFamily: tf.regular },
   statusName: {
     fontSize: 12,
     textAlign: 'center',
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   row: {
     flexDirection: 'row',
@@ -980,18 +988,20 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   rowTextWrap: { flex: 1 },
   rowTitle: {
     fontSize: 15,
     lineHeight: 20,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   rowTime: {
     fontSize: 12.5,
     marginTop: 3,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -1012,12 +1022,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 4,
   },
-  emptyTitle: { fontSize: 17, marginTop: 4 },
+  emptyTitle: { fontSize: 17, marginTop: 4, fontFamily: tf.regular },
   emptySubtitle: {
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 8,
+    fontFamily: tf.regular,
   },
   emptyCta: {
     minHeight: 44,
@@ -1027,5 +1038,6 @@ const styles = StyleSheet.create({
   },
   emptyCtaText: {
     fontSize: 14.5,
+    fontFamily: tf.regular,
   },
 });

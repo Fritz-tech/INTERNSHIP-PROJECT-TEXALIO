@@ -37,6 +37,7 @@ import {
   openDirectChannel,
 } from '@/services/stream-chat';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export default function ContactDetailScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
   },
   topTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   topSpacer: {
     width: 44,
@@ -520,11 +521,11 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 32,
-    fontWeight: '700',
+    fontFamily: tf.display,
   },
   title: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: tf.display,
     textAlign: 'center',
   },
   handleRow: {
@@ -534,7 +535,7 @@ const styles = StyleSheet.create({
   },
   handleText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   presenceRow: {
     flexDirection: 'row',
@@ -548,7 +549,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     fontSize: 14,
-    fontWeight: '500',
+    fontFamily: tf.medium,
     textAlign: 'center',
   },
   actions: {
@@ -561,7 +562,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 14,
+    borderRadius: 999,
     paddingVertical: 13,
   },
   secondaryRow: {
@@ -574,12 +575,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    borderRadius: 14,
+    borderRadius: 999,
     paddingVertical: 12,
   },
   btnText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   detailsCard: {
     paddingHorizontal: 16,
@@ -597,11 +598,12 @@ const styles = StyleSheet.create({
   },
   detailKey: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   detailText: {
     fontSize: 15,
     lineHeight: 21,
+    fontFamily: tf.regular,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -614,6 +616,6 @@ const styles = StyleSheet.create({
   },
   blockTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 });

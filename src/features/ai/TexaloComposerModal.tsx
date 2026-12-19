@@ -20,6 +20,7 @@ import {
   sendTexaloAiMessage,
 } from '@/features/ai/texaloAiService';
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 const QUICK_CHIPS = [
   'Draft a warm, polite reply',
@@ -287,16 +288,17 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16.5,
-    fontWeight: '800',
+    fontFamily: tf.bold,
   },
   sub: {
     fontSize: 12,
     marginTop: 1,
+    fontFamily: tf.regular,
   },
   closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -315,13 +317,14 @@ const styles = StyleSheet.create({
   },
   draftLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     letterSpacing: 0.7,
     marginBottom: 4,
   },
   draftBody: {
     fontSize: 13.5,
     lineHeight: 19,
+    fontFamily: tf.regular,
   },
   chipsWrap: {
     flexDirection: 'row',
@@ -336,20 +339,21 @@ const styles = StyleSheet.create({
   },
   quickChipText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   promptInput: {
     minHeight: 74,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 14.5,
     textAlignVertical: 'top',
+    fontFamily: tf.regular,
   },
   generateBtn: {
     height: 46,
-    borderRadius: 18,
+    borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -357,11 +361,11 @@ const styles = StyleSheet.create({
   },
   generateText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   resultCard: {
     padding: 15,
@@ -370,10 +374,11 @@ const styles = StyleSheet.create({
   resultBody: {
     fontSize: 14.5,
     lineHeight: 21,
+    fontFamily: tf.regular,
   },
   insertBtn: {
     height: 42,
-    borderRadius: 14,
+    borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -381,6 +386,6 @@ const styles = StyleSheet.create({
   },
   insertText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
 });

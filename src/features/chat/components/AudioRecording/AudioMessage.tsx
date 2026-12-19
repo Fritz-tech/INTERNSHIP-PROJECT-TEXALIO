@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../../../theme/useTheme';
 import { formatAudioDuration, type ChatAudioAttachment } from './audioTypes';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface AudioMessageProps {
   audio: ChatAudioAttachment;
@@ -218,13 +219,15 @@ const styles = StyleSheet.create({
   },
   durationText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   timeText: {
     fontSize: 12,
     opacity: 0.9,
+    fontFamily: tf.regular,
   },
   errorText: {
     fontSize: 12,
+    fontFamily: tf.regular,
   },
 });

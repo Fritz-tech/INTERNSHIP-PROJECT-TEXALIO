@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 
 import { formatAudioDuration } from '../AudioRecording/audioTypes';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface RecordedVideoNote {
   uri: string;
@@ -404,7 +405,7 @@ const styles = StyleSheet.create({
   title: {
     color: '#FFFFFF',
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: tf.display,
   },
   subtitle: {
     color: '#BDB6E8',
@@ -412,6 +413,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     marginBottom: 28,
     textAlign: 'center',
+    fontFamily: tf.regular,
   },
   recorderCircle: {
     width: RECORDER_CIRCLE_SIZE,
@@ -440,12 +442,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,
+    fontFamily: tf.regular,
   },
   errorText: {
     color: '#FF6B73',
     fontSize: 13,
     textAlign: 'center',
     marginTop: 14,
+    fontFamily: tf.regular,
   },
   controlsRow: {
     flexDirection: 'row',

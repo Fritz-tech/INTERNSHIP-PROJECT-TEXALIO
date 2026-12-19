@@ -20,6 +20,7 @@ import {
   deleteUserStatus,
   formatRemainingExpiry,
 } from './statusService';
+import { fonts as tf } from '@/theme/tokens';
 
 function applyStatusVideoMuted(target: { muted: boolean }, muted: boolean) {
   target.muted = muted;
@@ -376,8 +377,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   authorMeta: { flex: 1, minWidth: 0 },
-  authorName: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  expiryLabel: { color: 'rgba(255,255,255,0.72)', fontSize: 12.5, marginTop: 2 },
+  authorName: { color: '#FFFFFF', fontSize: 16, fontFamily: tf.bold },
+  expiryLabel: { color: 'rgba(255,255,255,0.72)', fontSize: 12.5, marginTop: 2, fontFamily: tf.regular },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerCircle: {
     width: 44,
@@ -402,7 +403,7 @@ const styles = StyleSheet.create({
   videoErrorText: {
     color: 'rgba(255,255,255,0.85)',
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
   textStage: {
     width: '92%',
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
   textStageBody: {
     color: '#FFFFFF',
     fontSize: 26,
-    fontWeight: '700',
+    fontFamily: tf.display,
     textAlign: 'center',
     lineHeight: 35,
   },
@@ -441,6 +442,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14.5,
     textAlign: 'center',
+    fontFamily: tf.regular,
   },
   musicGlassPill: {
     flexDirection: 'row',
@@ -457,6 +459,6 @@ const styles = StyleSheet.create({
   musicPillText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
   },
 });

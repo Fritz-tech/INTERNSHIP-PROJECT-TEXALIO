@@ -15,6 +15,7 @@ import {
   lightColors,
   whiteColors,
   type ThemeColors,
+  fonts as tf,
 } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -287,6 +288,7 @@ const st = StyleSheet.create({
   },
   editPillText: {
     fontSize: 13,
+    fontFamily: tf.regular,
   },
   themeCard: {
     padding: 14,
@@ -299,6 +301,7 @@ const st = StyleSheet.create({
   },
   themeTitle: {
     fontSize: 15,
+    fontFamily: tf.regular,
   },
   systemBtn: {
     minHeight: 44,
@@ -332,10 +335,12 @@ const st = StyleSheet.create({
   },
   profileName: {
     fontSize: 17,
+    fontFamily: tf.regular,
   },
   profileAbout: {
     fontSize: 14,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   groupGap: {
     height: 16,

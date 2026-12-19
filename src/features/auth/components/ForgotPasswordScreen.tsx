@@ -15,6 +15,7 @@ import {
 } from './AuthUI';
 import { getAuthErrorCode, getAuthErrorMessage } from '../utils/auth-errors';
 import { resolveAuthRedirectUrl } from '../utils/auth-redirect';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface ForgotPasswordScreenProps {
   onBack: () => void;
@@ -206,5 +207,6 @@ const s = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 14,
     lineHeight: 18,
+    fontFamily: tf.regular,
   },
 });

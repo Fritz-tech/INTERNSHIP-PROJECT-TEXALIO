@@ -3,6 +3,7 @@ import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 /* ------------------------------------------------------------------ */
 /* Math normalisation: LaTeX-ish model output -> readable Unicode       */
@@ -370,26 +371,26 @@ export function MathSolutionView({ solution }: { solution: MathSolution }) {
 const styles = StyleSheet.create({
   md: { gap: 10 },
   h: { lineHeight: 25, letterSpacing: -0.3, marginTop: 4 },
-  p: { fontSize: 16, lineHeight: 24 },
+  p: { fontSize: 16, lineHeight: 24, fontFamily: tf.regular },
   li: { flexDirection: 'row', gap: 8, paddingRight: 4 },
-  liMarker: { fontSize: 16, lineHeight: 24, minWidth: 18 },
+  liMarker: { fontSize: 16, lineHeight: 24, minWidth: 18, fontFamily: tf.regular },
   liText: { flex: 1 },
   code: { borderRadius: 12, padding: 12 },
   codeText: { fontFamily: MONO, fontSize: 13, lineHeight: 19 },
   mathBlock: { borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center' },
-  mathText: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  mathText: { fontSize: 18, lineHeight: 26, textAlign: 'center', fontFamily: tf.regular },
   hr: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
   solution: { gap: 14 },
   steps: { gap: 0 },
   stepRow: { flexDirection: 'row', gap: 12 },
   stepRail: { alignItems: 'center', width: 26 },
   stepNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  stepNumText: { fontSize: 13 },
+  stepNumText: { fontSize: 13, fontFamily: tf.regular },
   stepLine: { width: 2, flex: 1, marginVertical: 4, borderRadius: 1 },
   stepCard: { flex: 1, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 8, marginBottom: 12 },
-  stepTitle: { fontSize: 15, lineHeight: 21 },
+  stepTitle: { fontSize: 15, lineHeight: 21, fontFamily: tf.regular },
   answer: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 6 },
   answerHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  answerLabel: { fontSize: 12, letterSpacing: 1.2 },
-  answerText: { fontSize: 22, lineHeight: 29, letterSpacing: -0.4 },
+  answerLabel: { fontSize: 12, letterSpacing: 1.2, fontFamily: tf.regular },
+  answerText: { fontSize: 22, lineHeight: 29, letterSpacing: -0.4, fontFamily: tf.regular },
 });

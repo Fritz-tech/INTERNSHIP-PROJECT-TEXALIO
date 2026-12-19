@@ -28,6 +28,7 @@ import {
   useCallTimer,
 } from './CallParts';
 import { OutgoingRingbackLoop } from './OutgoingRingbackLoop';
+import { fonts as tf } from '@/theme/tokens';
 
 export type CallLifecyclePhase =
   | 'initiating'
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 34,
-    fontWeight: '800',
+    fontFamily: tf.display,
     color: '#FFFFFF',
     marginTop: 40,
     textAlign: 'center',
@@ -539,6 +540,7 @@ const styles = StyleSheet.create({
     color: callColors.textMuted,
     marginTop: 6,
     fontVariant: ['tabular-nums'],
+    fontFamily: tf.regular,
   },
   remoteFallback: {
     flex: 1,
@@ -550,7 +552,7 @@ const styles = StyleSheet.create({
   remotePausedText: {
     color: callColors.textMuted,
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: tf.semibold,
     marginTop: 18,
   },
   videoTop: {
@@ -560,7 +562,7 @@ const styles = StyleSheet.create({
   },
   videoName: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: tf.display,
     color: '#FFFFFF',
   },
   videoTime: {
@@ -568,6 +570,7 @@ const styles = StyleSheet.create({
     color: callColors.textMuted,
     marginTop: 2,
     fontVariant: ['tabular-nums'],
+    fontFamily: tf.regular,
   },
   screenShareBanner: {
     flexDirection: 'row',
@@ -585,7 +588,7 @@ const styles = StyleSheet.create({
   screenShareBannerText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   liveDot: {
     width: 8,
@@ -627,7 +630,7 @@ const styles = StyleSheet.create({
   localScreenPillText: {
     color: '#86EFAC',
     fontSize: 11,
-    fontWeight: '800',
+    fontFamily: tf.bold,
     letterSpacing: 0.7,
   },
   localScreenIconWrap: {
@@ -642,7 +645,7 @@ const styles = StyleSheet.create({
   localScreenTitle: {
     color: '#FFFFFF',
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: tf.bold,
     textAlign: 'center',
   },
   localScreenSub: {
@@ -651,6 +654,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 19,
+    fontFamily: tf.regular,
   },
   stopShareBtn: {
     marginTop: 18,
@@ -664,7 +668,7 @@ const styles = StyleSheet.create({
   stopShareBtnText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: tf.bold,
   },
   pip: {
     width: 104,
@@ -684,7 +688,7 @@ const styles = StyleSheet.create({
   },
   pipLabel: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: tf.bold,
     color: '#FFFFFF',
     textShadowColor: 'rgba(0,0,0,0.65)',
     textShadowOffset: { width: 0, height: 1 },

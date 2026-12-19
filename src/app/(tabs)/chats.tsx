@@ -46,6 +46,7 @@ import {
 import { openDirectChannel } from '../../services/stream-chat';
 import { getAvatarColors, getInitials } from '../../theme/avatarTints';
 import { useTheme } from '../../theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 const UserAvatar = memo(function UserAvatar({
   id,
@@ -792,6 +793,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 0,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   clearSearchBtn: {
     width: 32,
@@ -822,9 +824,11 @@ const styles = StyleSheet.create({
   errorBannerText: {
     flex: 1,
     fontSize: 13,
+    fontFamily: tf.regular,
   },
   retryLink: {
     fontSize: 13,
+    fontFamily: tf.regular,
   },
   section: {
     marginBottom: 16,
@@ -856,6 +860,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   inlineStateCard: {
     paddingHorizontal: 14,
@@ -866,6 +871,7 @@ const styles = StyleSheet.create({
   },
   inlineStateText: {
     fontSize: 13,
+    fontFamily: tf.regular,
   },
   chatRow: {
     minHeight: 72,
@@ -906,6 +912,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     flex: 1,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   chatBottomLine: {
     flexDirection: 'row',
@@ -923,15 +930,18 @@ const styles = StyleSheet.create({
   messagePreview: {
     fontSize: 14,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   participantStatus: {
     fontSize: 12,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   chatTime: {
     fontSize: 12,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   unreadBadge: {
     minWidth: 22,
@@ -944,6 +954,7 @@ const styles = StyleSheet.create({
   unreadText: {
     fontSize: 11.5,
     includeFontPadding: false,
+    fontFamily: tf.regular,
   },
   emptyCard: {
     alignItems: 'center',
@@ -953,10 +964,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
+    fontFamily: tf.regular,
   },
   emptySubtitle: {
     fontSize: 13.5,
     textAlign: 'center',
     lineHeight: 19,
+    fontFamily: tf.regular,
   },
 });

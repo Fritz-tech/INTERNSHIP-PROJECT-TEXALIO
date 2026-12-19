@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface SheetProps {
   visible: boolean;
@@ -208,12 +209,12 @@ const st = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: tf.display,
   },
   close: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -224,10 +225,10 @@ const st = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 12,
+    fontFamily: tf.regular,
   },
   optionsCard: {
-    borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 24,
     overflow: 'hidden',
   },
   option: {
@@ -242,11 +243,12 @@ const st = StyleSheet.create({
   },
   optionLabel: {
     fontSize: 16,
-    fontWeight: '500',
+    fontFamily: tf.medium,
   },
   optionDesc: {
     fontSize: 13,
     marginTop: 2,
+    fontFamily: tf.regular,
   },
   swatch: {
     width: 28,

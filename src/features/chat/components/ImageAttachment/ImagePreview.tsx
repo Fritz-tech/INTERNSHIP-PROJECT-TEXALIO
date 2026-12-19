@@ -11,6 +11,7 @@ import {
 
 import { useTheme } from '../../../../theme/useTheme';
 import type { SelectedImageAttachment } from './imageTypes';
+import { fonts as tf } from '@/theme/tokens';
 
 export interface ImagePreviewProps {
   /** Currently staged images waiting to be sent. */
@@ -125,7 +126,7 @@ export function ImagePreview({
                 accessibilityLabel="Remove all selected images"
                 hitSlop={6}
               >
-                <Text style={[typography.meta, { color: colors.danger, fontWeight: '600' }]}>
+                <Text style={[typography.meta, { color: colors.danger, fontFamily: tf.semibold }]}>
                   Clear
                 </Text>
               </Pressable>
@@ -153,7 +154,7 @@ export function ImagePreview({
                   style={{
                     color: colors.onAccent,
                     fontSize: 13,
-                    fontWeight: '700',
+                    fontFamily: tf.bold,
                   }}
                 >
                   Send ({images.length})
@@ -228,7 +229,7 @@ export function ImagePreview({
               size={22}
               tintColor={colors.accentText}
             />
-            <Text style={{ fontSize: 12, fontWeight: '600', color: colors.accentText }}>
+            <Text style={{ fontSize: 12, fontFamily: tf.semibold, color: colors.accentText }}>
               Add
             </Text>
           </Pressable>
