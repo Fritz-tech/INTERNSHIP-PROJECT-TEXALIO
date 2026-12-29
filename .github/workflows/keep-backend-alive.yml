@@ -1,10 +1,9 @@
 name: Keep backend alive
 
-# Pings the Textlio backend so its instabox sandbox does not idle-pause.
+# Pings the Textlio backend once, waking its instabox sandbox if it idle-paused.
+# Manual only: constant pings push the free plan into its max-run cooldown.
 # Set the backend address once with:  gh secret set BACKEND_URL
 on:
-  schedule:
-    - cron: '*/10 * * * *' # GitHub may delay scheduled runs by several minutes
   workflow_dispatch:
 
 concurrency:
