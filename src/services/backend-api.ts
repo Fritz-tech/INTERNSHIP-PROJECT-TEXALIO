@@ -91,11 +91,11 @@ export async function fetchAuthenticatedBackend<T extends { error?: unknown }>(
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
       throw new Error(
-        `Server request timed out (${baseUrl}). Ensure the backend server is running and reachable.`
+        'Textlio is taking too long to answer. Please try again in a moment.'
       );
     }
     throw new Error(
-      `Could not connect to server (${baseUrl}). Ensure your device and server are on the same network.`
+      'Could not reach Textlio. Check your internet connection and try again.'
     );
   } finally {
     clearTimeout(timeoutId);

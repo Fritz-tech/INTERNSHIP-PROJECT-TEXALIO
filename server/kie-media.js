@@ -13,9 +13,10 @@ import { MediaError } from "./free-media.js";
 const KIE_API_BASE = "https://api.kie.ai";
 const KIE_UPLOAD_BASE = "https://kieai.redpandaai.co";
 const POLL_MS = 3_000;
-// Kept under the app's own 220 second wait, leaving time to store the file.
-const IMAGE_DEADLINE_MS = 120_000;
-const VIDEO_DEADLINE_MS = 175_000;
+const IMAGE_DEADLINE_MS = 240_000;
+const VIDEO_DEADLINE_MS = 360_000;
+// A model that has not answered by now gets company from the next one.
+const SLOW_IMAGE_MS = 75_000;
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const VIDEO_SECONDS = 5;
 
@@ -25,12 +26,12 @@ const IMAGE_MODELS = [
     name: "Nano Banana 3",
     provider: "Google",
     promptMax: 20_000,
-    request: (prompt, imageUrl) => ({
+    request: (prompt, imageUrl, aspectRatio) => ({
       model: "nano-banana-3",
       input: {
         prompt,
         ...(imageUrl ? { image_input: [imageUrl] } : {}),
-        aspect_ratio: "auto",
+        aspect_ratio: aspectRatio ?? "auto",
         resolution: "1K",
       },
     }),
@@ -40,18 +41,39 @@ const IMAGE_MODELS = [
     name: "Seedream 5.5",
     provider: "ByteDance",
     promptMax: 5_000,
-    request: (prompt, imageUrl) =>
+    // 1.5K costs the same as 1K.
+    request: (prompt, imageUrl, aspectRatio) =>
       imageUrl
         ? {
             model: "seedream/5-5-image-to-image",
-            input: { prompt, image_urls: [imageUrl], aspect_ratio: "auto", size: "1K" },
+            input: { prompt, image_urls: [imageUrl], aspect_ratio: "auto", size: "1.5K" },
           }
         : {
             model: "seedream/5-5-text-to-image",
-            input: { prompt, aspect_ratio: "1:1", size: "1K" },
+            input: { prompt, aspect_ratio: aspectRatio ?? "1:1", size: "1.5K" },
           },
   },
+  {
+    id: "muse-image-2-0",
+    name: "Muse Image 2.0",
+    provider: "Meta",
+    promptMax: 31_000,
+    // 2K costs the same as 1K.
+    request: (prompt, imageUrl, aspectRatio) => ({
+      model: "muse/image-2-0",
+      input: {
+        prompt: imageUrl ? `Edit @Image1. ${prompt}` : prompt,
+        ...(imageUrl ? { images: [imageUrl] } : {}),
+        aspect_ratio: imageUrl ? "auto" : (aspectRatio ?? "1:1"),
+        resolution: "2K",
+        output_format: "jpeg",
+      },
+    }),
+  },
 ];
+
+/** Shown first in the app: the server picks the image model for each request. */
+const AUTO_MODEL = { id: "auto", name: "Auto", provider: "Texalo" };
 
 const VIDEO_MODELS = [
   {
@@ -110,7 +132,7 @@ function describe(category) {
 
 /** Same shape older app builds already expect from GET /ai/models. */
 export function getAiModelsCatalog() {
-  const images = IMAGE_MODELS.map(describe("image"));
+  const images = [AUTO_MODEL, ...IMAGE_MODELS].map(describe("image"));
   const videos = VIDEO_MODELS.map(describe("video"));
   return {
     configured: isKieConfigured(),
@@ -195,28 +217,14 @@ async function waitForResult(taskId, kind, deadlineMs) {
   throw new MediaError(`The ${kind} is taking too long. Please try again in a few minutes.`, 504);
 }
 
-/**
- * Creates one image or video. KIE deletes its files after 14 days, so the
- * bytes are returned for the caller to store.
- */
-export async function generateKieMedia({ kind, modelId, prompt, imageBase64, imageMime }) {
-  if (!isKieConfigured()) {
-    throw new MediaError(`AI ${kind}s are not available yet.`, 503);
-  }
-  if (imageBase64 && Buffer.byteLength(imageBase64, "base64") > IMAGE_MAX_BYTES) {
-    throw new MediaError("That photo is too large. Use one under 10 MB.", 413);
-  }
-  const models = kind === "video" ? VIDEO_MODELS : IMAGE_MODELS;
-  const model = models.find((entry) => entry.id === modelId) ?? models[0];
-
-  const imageUrl = imageBase64
-    ? await uploadInputImage(imageBase64, imageMime, kind)
-    : null;
+async function runModel(model, kind, { prompt, imageUrl, aspectRatio, deadlineMs }) {
   const { code, msg, data } = await kieJson(
     `${KIE_API_BASE}/api/v1/jobs/createTask`,
     {
       method: "POST",
-      body: JSON.stringify(model.request(prompt.slice(0, model.promptMax), imageUrl)),
+      body: JSON.stringify(
+        model.request(prompt.slice(0, model.promptMax), imageUrl, aspectRatio)
+      ),
     },
     30_000
   );
@@ -225,12 +233,9 @@ export async function generateKieMedia({ kind, modelId, prompt, imageBase64, ima
     throw kieFailure(code, kind);
   }
 
-  const url = await waitForResult(
-    data.taskId,
-    kind,
-    kind === "video" ? VIDEO_DEADLINE_MS : IMAGE_DEADLINE_MS
-  );
+  const url = await waitForResult(data.taskId, kind, deadlineMs);
 
+  // KIE deletes its files after 14 days, so the caller stores the bytes.
   let buffer = null;
   let mimeType = kind === "video" ? "video/mp4" : "image/jpeg";
   try {
@@ -244,4 +249,70 @@ export async function generateKieMedia({ kind, modelId, prompt, imageBase64, ima
     // The caller falls back to KIE's own link.
   }
   return { url, buffer, mimeType, modelLabel: model.name };
+}
+
+async function prepareInput(kind, imageBase64, imageMime) {
+  if (!isKieConfigured()) {
+    throw new MediaError(`AI ${kind}s are not available yet.`, 503);
+  }
+  if (!imageBase64) return null;
+  if (Buffer.byteLength(imageBase64, "base64") > IMAGE_MAX_BYTES) {
+    throw new MediaError("That photo is too large. Use one under 10 MB.", 413);
+  }
+  return uploadInputImage(imageBase64, imageMime, kind);
+}
+
+export async function generateKieVideo({ modelId, prompt, imageBase64, imageMime }) {
+  const model = VIDEO_MODELS.find((entry) => entry.id === modelId) ?? VIDEO_MODELS[0];
+  const imageUrl = await prepareInput("video", imageBase64, imageMime);
+  return runModel(model, "video", { prompt, imageUrl, deadlineMs: VIDEO_DEADLINE_MS });
+}
+
+/**
+ * Creates one image with the preferred model. If that model fails, or is still
+ * working after SLOW_IMAGE_MS, the next one starts too and the first finished
+ * image wins. At most one extra model is started for slowness.
+ */
+export async function generateKieImage({ modelId, prompt, aspectRatio, imageBase64, imageMime }) {
+  const imageUrl = await prepareInput("image", imageBase64, imageMime);
+  const preferred = IMAGE_MODELS.find((entry) => entry.id === modelId) ?? IMAGE_MODELS[0];
+  const queue = [preferred, ...IMAGE_MODELS.filter((entry) => entry !== preferred)];
+  const giveUpAt = Date.now() + IMAGE_DEADLINE_MS;
+
+  return new Promise((resolve, reject) => {
+    let running = 0;
+    let settled = false;
+
+    const startNext = () => {
+      const model = queue.shift();
+      running += 1;
+      runModel(model, "image", {
+        prompt,
+        imageUrl,
+        aspectRatio,
+        deadlineMs: giveUpAt - Date.now(),
+      }).then(
+        (image) => {
+          settled = true;
+          clearTimeout(slowTimer);
+          resolve(image);
+        },
+        (error) => {
+          running -= 1;
+          if (settled) return;
+          if (queue.length && Date.now() < giveUpAt) startNext();
+          else if (running === 0) {
+            settled = true;
+            clearTimeout(slowTimer);
+            reject(error);
+          }
+        }
+      );
+    };
+
+    const slowTimer = setTimeout(() => {
+      if (!settled && queue.length) startNext();
+    }, SLOW_IMAGE_MS);
+    startNext();
+  });
 }

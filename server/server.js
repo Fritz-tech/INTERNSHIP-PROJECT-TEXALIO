@@ -26,8 +26,10 @@ import {
   MediaError,
   generateFreeImage,
 } from "./free-media.js";
+import { planImage } from "./image-planner.js";
 import {
-  generateKieMedia,
+  generateKieImage,
+  generateKieVideo,
   getAiModelsCatalog,
   isKieConfigured,
 } from "./kie-media.js";
@@ -1848,6 +1850,32 @@ async function callGroqBackup({ systemInstruction, history, prompt }) {
 
 registerAiHistoryRoutes(app, getVerifiedSession);
 
+/**
+ * Keeps a slow answer connected. Networks drop requests that stay silent, and
+ * media can take minutes, so spaces are sent until the JSON is ready; JSON
+ * allows them in front. Once they have started the status is already 200, so an
+ * error also travels as the reply, which older app builds show as text.
+ */
+function keepAnswerAlive(res, conversationId) {
+  const sendJson = res.json.bind(res);
+  const timer = setInterval(() => {
+    if (!res.headersSent) {
+      res.status(200);
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store, no-transform");
+    }
+    res.write(" ");
+  }, 8_000);
+  res.on("close", () => clearInterval(timer));
+  res.json = (body) => {
+    clearInterval(timer);
+    if (!res.headersSent) return sendJson(body);
+    return res.end(
+      JSON.stringify(body.error ? { reply: body.error, conversationId, ...body } : body)
+    );
+  };
+}
+
 app.post("/ai/chat", async (req, res) => {
   try {
     const sessionData = await getVerifiedSession(req, res);
@@ -2024,9 +2052,9 @@ app.post("/ai/chat", async (req, res) => {
         ));
 
     if (wantsGeneratedVideo) {
+      keepAnswerAlive(res, conversationId);
       try {
-        const video = await generateKieMedia({
-          kind: "video",
+        const video = await generateKieVideo({
           modelId: selectedModel,
           prompt: effectivePrompt,
           imageBase64: resolvedImageBase64 || undefined,
@@ -2064,18 +2092,27 @@ app.post("/ai/chat", async (req, res) => {
       mode === "image_gen" ||
       (!inputVideoUrl &&
         mode !== "study" &&
-        /\b(generate|create|make|render|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|artwork|poster|logo|avatar|wallpaper|portrait|scene)\b/i.test(
+        // A few describing words may sit between, as in "generate me a detailed image".
+        /\b(generate|create|make|render|draw|design)\s+((?!(?:for|of|about|from|with|to|on|in|that|sure|captions?|messages?|descriptions?|text)\b)[\w'-]+\s+){0,4}(image|picture|photo|illustration|artwork|poster|logo|avatar|wallpaper|portrait|scene)\b/i.test(
           effectivePrompt
         ));
 
     if (wantsGeneratedImage) {
+      keepAnswerAlive(res, conversationId);
       let backupNote = null;
+      const plan = await planImage({
+        aiClient,
+        request: effectivePrompt,
+        history,
+        hasPhoto: Boolean(resolvedImageBase64),
+      });
       if (isKieConfigured()) {
         try {
-          const image = await generateKieMedia({
-            kind: "image",
-            modelId: selectedModel,
-            prompt: effectivePrompt,
+          const image = await generateKieImage({
+            // Without a choice from the user, the planner's pick is used.
+            modelId: selectedModel && selectedModel !== "auto" ? selectedModel : plan.model,
+            prompt: plan.prompt,
+            aspectRatio: plan.aspectRatio,
             imageBase64: resolvedImageBase64 || undefined,
             imageMime: inputImageMime,
           });
@@ -2100,11 +2137,10 @@ app.post("/ai/chat", async (req, res) => {
           });
         } catch (kieErr) {
           console.warn("KIE image failed, using the free backup:", kieErr?.message || kieErr);
-          // A slow request has used up the app's waiting time already.
-          if (kieErr instanceof MediaError && [413, 504].includes(kieErr.status)) {
+          if (kieErr instanceof MediaError && kieErr.status === 413) {
             return res.status(kieErr.status).json({ error: kieErr.message });
           }
-          backupNote = "The chosen image model was not available, so a free backup made this one.";
+          backupNote = "The main image models were not available, so a free backup made this one.";
         }
       }
 
@@ -2166,7 +2202,7 @@ app.post("/ai/chat", async (req, res) => {
       }
 
       // Real raster image generation via Cloudflare Workers AI (FLUX.1-schnell)
-      let imagePromptForFlux = effectivePrompt;
+      let imagePromptForFlux = plan.prompt;
       if (resolvedImageBase64 && aiClient) {
         try {
           const describeRes = await aiClient.interactions.create({

@@ -1,5 +1,3 @@
-import { resolveBackendBaseUrl } from '@/services/auth-client';
-
 function isNetworkOrTimeoutError(message: string, name?: unknown): boolean {
   if (name === 'AbortError' || name === 'TimeoutError') return true;
   const lower = message.toLowerCase();
@@ -23,7 +21,7 @@ export function getAuthErrorMessage(error: unknown, fallback: string): string {
       isNetworkOrTimeoutError(message, record.name) ||
       record.status === 0
     ) {
-      return `Unable to reach the server (${resolveBackendBaseUrl()}). Make sure the backend server is running and your phone and computer are on the same network.`;
+      return 'Could not reach Textlio. Check your internet connection and try again.';
     }
 
     if (message.length > 0) {

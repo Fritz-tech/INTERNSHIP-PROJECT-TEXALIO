@@ -318,6 +318,8 @@ export async function sendTexaloAiMessage(params: {
     },
     fallbackError: 'Texalo AI could not respond right now',
   });
+  // Slow answers start before their result is known, so an error can arrive here.
+  if (typeof data.error === 'string' && data.error) throw new Error(data.error);
 
   const reply =
     typeof data.reply === 'string' && data.reply.trim()
