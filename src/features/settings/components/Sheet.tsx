@@ -3,7 +3,6 @@ import { type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -43,7 +42,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
           accessibilityLabel="Close"
         />
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
         >
           <View
             style={[

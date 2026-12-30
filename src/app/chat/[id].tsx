@@ -599,9 +599,9 @@ export default function ChatDetailScreen() {
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const subscription = Keyboard.addListener(eventName, () => {
       setShowAttachmentMenu(false);
+      // Sticker and GIF search open the keyboard themselves, so those panels
+      // stay. Focusing the message box closes them in its own onFocus.
       setShowEmoji(false);
-      setShowSticker(false);
-      setShowGif(false);
     });
     return () => subscription.remove();
   }, []);
@@ -878,7 +878,7 @@ export default function ChatDetailScreen() {
               isBlackElegant || isGlassTheme ? 'transparent' : colors.background,
           },
         ]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         {/* CHAT HEADER */}
         <View

@@ -1,6 +1,6 @@
 # Textlio
 
-Textlio is a full-stack, cross-platform mobile messaging, calling, status, and AI assistant application built with **Expo (SDK 58)**, **React Native**, **Expo Router**, **Better Auth**, **Neon PostgreSQL / Drizzle ORM**, **Stream Chat**, **Stream Video (WebRTC)**, **Cloudflare R2**, and **Texalo AI (Gemini / Groq / Kie.ai)**.
+Textlio is a full-stack, cross-platform mobile messaging, calling, status, and AI assistant application built with **Expo (SDK 58)**, **React Native**, **Expo Router**, **Better Auth**, **Neon PostgreSQL / Drizzle ORM**, **Stream Chat**, **Stream Video (WebRTC)**, **Cloudflare R2**, and **Texalo AI (Gemini / Groq / free media)**.
 
 > **Project identifiers:** `app.json` defines `android.package` as `com.textlio.app` and URL scheme `telegram` (package name `telegram`).
 
@@ -27,7 +27,7 @@ Textlio is a full-stack, cross-platform mobile messaging, calling, status, and A
     |               |               |
     v               v               v
 Neon PostgreSQL   Cloudflare R2   AI Providers
-(Drizzle ORM)     (Media/Video)   (Gemini / Groq / Kie.ai)
+(Drizzle ORM)     (Media/Video)   (Gemini / Groq / free media)
 ```
 
 ---
@@ -57,7 +57,7 @@ Textlio uses **Better Auth** as the single source of truth for user identity and
   * `POST /profile`, `POST /profile/photo`, `DELETE /profile/photo`, `DELETE /account`: Profile updates (display name, username, phone, about, avatar upload) and authenticated account deletion.
   * `GET|POST|DELETE /blocks`, `/archived-chats`, `/statuses`, `/music/*`, `/reminders/*`: Social privacy, chat archiving, ephemeral status stories, music tracks, and in-chat reminders.
   * `POST|GET /uploads/*`: Fast media uploads backed by **Cloudflare R2** ([server/r2.js](server/r2.js)) with local/PostgreSQL fallbacks for MP4/PNG/JPG assets.
-  * `GET /ai/models` & `POST /ai/chat`: **Texalo AI** backend routing across **Kie.ai** ([server/kie.js](server/kie.js)), Gemini (`@google/genai`), and Groq fallback.
+  * `GET /ai/models` & `POST /ai/chat`: **Texalo AI** backend routing across Gemini (`@google/genai`), and Groq fallback.
 
 ### 3. Real-Time Messaging, Online Presence, Contacts & Groups
 * **Stream Chat Lifecycle ([src/services/stream-chat.ts](src/services/stream-chat.ts), [src/services/useStreamChatSession.ts](src/services/useStreamChatSession.ts)):** Synchronizes Better Auth login/logout with the Stream Chat client (`connectUser` / `disconnectUser`) using the Better Auth user ID as the Stream user ID.
@@ -78,7 +78,7 @@ Textlio uses **Better Auth** as the single source of truth for user identity and
 ### 5. Statuses, Music, Notifications & Texalo AI
 * **Status Stories & Alerts ([src/app/(tabs)/alerts.tsx](src/app/%28tabs%29/alerts.tsx), [src/features/status/](src/features/status/StatusComposerModal.tsx)):** Create and view text, image, or video statuses (24h, 48h, or 72h expiry) with optional background music tracks from [src/features/music/](src/features/music/MusicPickerModal.tsx).
 * **Sound & SMS Popups ([src/features/notifications/](src/features/notifications/SoundAndSmsModal.tsx)):** Custom ringtones (`assets/audio/` or phone library) and interactive SMS popup preview preferences (`SmsPopupBannerHost.tsx`).
-* **Texalo AI ([src/app/ai/index.tsx](src/app/ai/index.tsx), [src/features/ai/](src/features/ai/texaloAiService.ts)):** Conversational study/writing assistant with multimodal image/video attachments, math explanations, and image/video generation model selection powered by **Kie.ai**, **Gemini**, and **Groq**.
+* **Texalo AI ([src/app/ai/index.tsx](src/app/ai/index.tsx), [src/features/ai/](src/features/ai/texaloAiService.ts)):** Conversational study/writing assistant with multimodal image/video attachments, math explanations, and free image/video generation, and saved chats with semantic search (pgvector), powered by **Gemini** and **Groq**.
 
 ### 6. Multi-Theme Design System, Navigation & Launch Flow
 * **Five Built-in Themes ([src/theme/tokens.ts](src/theme/tokens.ts), [src/theme/useTheme.ts](src/theme/useTheme.ts), [src/theme/themePreference.ts](src/theme/themePreference.ts)):** `Light`, `White (Glass)`, `Dark`, `Black Elegant`, and `Glassmorphism`, plus `System` following OS appearance, persisted in `AsyncStorage`.
@@ -101,7 +101,7 @@ Textlio uses **Better Auth** as the single source of truth for user identity and
 ├── server/
 │   ├── auth.js               # Better Auth + Drizzle + Expo configuration
 │   ├── server.js             # Express API server (tokens, profile, statuses, music, AI)
-│   ├── kie.js                # Kie.ai image & video model integration
+│   ├── free-media.js         # Free image (Cloudflare FLUX) & video (CogVideoX-Flash) generation
 │   ├── r2.js                 # Cloudflare R2 S3-compatible media upload & streaming
 │   └── db/                   # PostgreSQL connection client, schema, and migrations
 └── src/
@@ -122,7 +122,7 @@ Textlio uses **Better Auth** as the single source of truth for user identity and
 * Node.js (LTS recommended)
 * PostgreSQL / Neon database URL
 * Stream Chat & Stream Video API credentials
-* (Optional) Cloudflare R2 credentials, Gemini API key, Groq API key, Kie.ai API key
+* (Optional) Cloudflare R2 credentials, Gemini API key, Groq API key, KIE API key (AI images and videos), Gmail app password or Resend key (password reset emails)
 * Android SDK / JDK 17 (for local Android development builds with WebRTC & calling)
 
 ### Environment Variables
@@ -145,7 +145,11 @@ EXPO_PUBLIC_STREAM_API_KEY=your_stream_api_key
 # Optional AI & Media Storage Integrations
 GEMINI_API_KEY=
 GROQ_API_KEY=
+# AI images and videos (https://kie.ai). Allowed models are listed in server/kie-media.js
 KIE_API_KEY=
+# Password reset emails: Gmail address + app password, or RESEND_API_KEY + EMAIL_FROM
+GMAIL_USER=
+GMAIL_APP_PASSWORD=
 CLOUDFLARE_API_TOKEN=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=

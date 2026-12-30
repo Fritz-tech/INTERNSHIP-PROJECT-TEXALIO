@@ -11,15 +11,14 @@ import {
   ChevronDown,
   ChevronLeft,
   Clapperboard,
-  Cpu,
   FileText,
   Film,
+  History,
   Image as ImageIcon,
   ImagePlus,
   Keyboard as KeyboardIcon,
   MessageCircle,
   PenLine,
-  Search,
   Share2,
   Sigma,
   Sparkles,
@@ -38,11 +37,9 @@ import React, {
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -63,24 +60,23 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
-import { ElegantBackdrop, FilterChip } from '@/components/GlassUI';
+import { ElegantBackdrop } from '@/components/GlassUI';
 import { AiMarkdown, MathSolutionView, parseMathSolution } from '@/features/ai/AiRichText';
 import { MATH_ACTIONS, MathKeypad } from '@/features/ai/MathKeypad';
 import {
-  DEFAULT_TEXALO_IMAGE_MODELS,
-  DEFAULT_TEXALO_VIDEO_MODELS,
   TEXALO_AI_MODES,
   type TexaloAiMode,
-  type TexaloAiModelOption,
+  type TexaloAiModel,
   type TexaloMessage,
-  clearTexaloHistory,
   createTexaloMessage,
+  fetchAiConversation,
   fetchTexaloAiModels,
-  loadTexaloHistory,
-  saveTexaloHistory,
+  importLegacyHistory,
   sendTexaloAiMessage,
   uploadAiVideoAsset,
 } from '@/features/ai/texaloAiService';
+import { AiHistoryModal } from '@/features/ai/AiHistoryModal';
+import { AiModelPicker } from '@/features/ai/AiModelPicker';
 import { authClient } from '@/services/auth-client';
 import { useTheme } from '@/theme/useTheme';
 import { fonts as tf } from '@/theme/tokens';
@@ -108,7 +104,7 @@ const MODE_ICONS: Partial<Record<TexaloAiMode, LucideIcon>> = {
 };
 
 const MATH_ACTION_PREFIX_RE = new RegExp(
-  `^(${MATH_ACTIONS.map((a) => a.prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\function InlineBubbleVideo(')).join('|')})`
+  `^(${MATH_ACTIONS.map((a) => a.prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`
 );
 
 function ShimmerBar({ color, width, delay }: { color: string; width: `${number}%`; delay: number }) {
@@ -165,33 +161,39 @@ export default function TexaloAiScreen() {
   const [stagedVideo, setStagedVideo] = useState<StagedVideoAttachment | null>(
     null
   );
-  const [featuredImageModels, setFeaturedImageModels] = useState<
-    TexaloAiModelOption[]
-  >(DEFAULT_TEXALO_IMAGE_MODELS);
-  const [featuredVideoModels, setFeaturedVideoModels] = useState<
-    TexaloAiModelOption[]
-  >(DEFAULT_TEXALO_VIDEO_MODELS);
-  const [catalogImageModels, setCatalogImageModels] = useState<
-    TexaloAiModelOption[]
-  >(DEFAULT_TEXALO_IMAGE_MODELS);
-  const [catalogVideoModels, setCatalogVideoModels] = useState<
-    TexaloAiModelOption[]
-  >(DEFAULT_TEXALO_VIDEO_MODELS);
-  const [selectedImageModel, setSelectedImageModel] = useState<string>(
-    DEFAULT_TEXALO_IMAGE_MODELS[0].id
-  );
-  const [selectedVideoModel, setSelectedVideoModel] = useState<string>(
-    DEFAULT_TEXALO_VIDEO_MODELS[0].id
-  );
-  const [modelsModalOpen, setModelsModalOpen] = useState(false);
-  const [modelsModalTab, setModelsModalTab] = useState<'image' | 'video'>(
-    'image'
-  );
-  const [modelSearch, setModelSearch] = useState('');
   const [sending, setSending] = useState(false);
   const [statusLabel, setStatusLabel] = useState('Texalo AI is thinking...');
-  const [interactionId, setInteractionId] = useState<string | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [openingChat, setOpeningChat] = useState(false);
+  // Changes whenever another chat is shown, so a late answer lands in its own chat.
+  const chatTokenRef = useRef(0);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [mediaModels, setMediaModels] = useState<{
+    image: TexaloAiModel[];
+    video: TexaloAiModel[];
+  } | null>(null);
+  const [chosenModelIds, setChosenModelIds] = useState<{ image?: string; video?: string }>({});
+
+  const mediaKind = mode === 'image_gen' ? 'image' : mode === 'video_gen' ? 'video' : null;
+  const modelChoices = mediaKind ? (mediaModels?.[mediaKind] ?? []) : [];
+  const selectedModelId = mediaKind
+    ? (chosenModelIds[mediaKind] ?? modelChoices[0]?.id)
+    : undefined;
+
+  useEffect(() => {
+    if (!userId || !mediaKind || mediaModels) return;
+    let active = true;
+    fetchTexaloAiModels()
+      .then((models) => {
+        if (active) setMediaModels(models);
+      })
+      // The server uses its default model meanwhile; switching tools tries again.
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userId, mediaKind, mediaModels]);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -201,71 +203,7 @@ export default function TexaloAiScreen() {
   const [modeSheetOpen, setModeSheetOpen] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    void fetchTexaloAiModels()
-      .then((catalog) => {
-        if (!active) return;
-        if (catalog.featuredImageModels?.length) {
-          setFeaturedImageModels(catalog.featuredImageModels);
-        }
-        if (catalog.featuredVideoModels?.length) {
-          setFeaturedVideoModels(catalog.featuredVideoModels);
-        }
-        if (catalog.catalogImageModels?.length) {
-          setCatalogImageModels(catalog.catalogImageModels);
-        }
-        if (catalog.catalogVideoModels?.length) {
-          setCatalogVideoModels(catalog.catalogVideoModels);
-        }
-      })
-      .catch(() => {
-        // Keep immediate curated defaults when catalog is offline.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const selectedImageModelMeta = useMemo(
-    () =>
-      catalogImageModels.find((m) => m.id === selectedImageModel) ??
-      featuredImageModels.find((m) => m.id === selectedImageModel) ??
-      featuredImageModels[0] ??
-      DEFAULT_TEXALO_IMAGE_MODELS[0],
-    [catalogImageModels, featuredImageModels, selectedImageModel]
-  );
-
-  const selectedVideoModelMeta = useMemo(
-    () =>
-      catalogVideoModels.find((m) => m.id === selectedVideoModel) ??
-      featuredVideoModels.find((m) => m.id === selectedVideoModel) ??
-      featuredVideoModels[0] ??
-      DEFAULT_TEXALO_VIDEO_MODELS[0],
-    [catalogVideoModels, featuredVideoModels, selectedVideoModel]
-  );
-
-  const filteredModalModels = useMemo(() => {
-    const source =
-      modelsModalTab === 'video' ? catalogVideoModels : catalogImageModels;
-    const q = modelSearch.trim().toLowerCase();
-    if (!q) return source;
-    return source.filter((item) =>
-      `${item.name} ${item.id} ${item.provider} ${(item.taskTypes || []).join(' ')}`
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [catalogImageModels, catalogVideoModels, modelSearch, modelsModalTab]);
-
-  useEffect(() => {
-    let active = true;
-    void loadTexaloHistory(userId).then((loaded) => {
-      if (active) {
-        setMessages(loaded);
-      }
-    });
-    return () => {
-      active = false;
-    };
+    if (userId) void importLegacyHistory(userId);
   }, [userId]);
 
   useEffect(() => {
@@ -394,26 +332,18 @@ export default function TexaloAiScreen() {
       attachedVideoUri: videoSnapshot?.uri ?? null,
     });
 
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    void saveTexaloHistory(userId, nextHistory);
+    const chatToken = chatTokenRef.current;
+    setMessages((prev) => [...prev, userMsg]);
     setSending(true);
     setStatusLabel(
       mode === 'video_gen'
-        ? `Generating video with ${selectedVideoModelMeta.name}...`
+        ? 'Making your video. This can take a few minutes...'
         : videoSnapshot
           ? 'Uploading video & analyzing with Texalo AI...'
           : mode === 'image_gen'
-            ? `Generating image with ${selectedImageModelMeta.name}...`
+            ? 'Drawing your image...'
             : 'Texalo AI is thinking...'
     );
-
-    const activeModelForRequest =
-      mode === 'video_gen'
-        ? selectedVideoModel
-        : mode === 'image_gen'
-          ? selectedImageModel
-          : undefined;
 
     try {
       let uploadedVideoUrl: string | undefined;
@@ -425,7 +355,7 @@ export default function TexaloAiScreen() {
         });
         setStatusLabel(
           mode === 'video_gen'
-            ? `Rendering video with ${selectedVideoModelMeta.name}...`
+            ? 'Making your video. This can take a few minutes...'
             : 'Inspecting video & preparing AI response...'
         );
       }
@@ -433,19 +363,18 @@ export default function TexaloAiScreen() {
       const result = await sendTexaloAiMessage({
         message: displayPrompt,
         mode,
-        selectedModel: activeModelForRequest,
-        history: messages.slice(-8).map((item) => ({
-          role: item.role,
-          text: item.text,
-        })),
-        previousInteractionId: interactionId,
+        selectedModel: selectedModelId,
+        saveChat: true,
+        conversationId,
         inputImageBase64: imageSnapshot?.base64,
         inputImageMime: imageSnapshot?.mimeType,
         inputVideoUrl: uploadedVideoUrl,
         inputVideoMime: videoSnapshot?.mimeType,
       });
 
-      setInteractionId(result.interactionId);
+      if (chatToken !== chatTokenRef.current) return;
+      setConversationId(result.conversationId);
+      if (result.saveFailed) setErrorBanner('This answer could not be saved to your chats.');
 
       const aiMsg = createTexaloMessage({
         role: 'assistant',
@@ -458,34 +387,55 @@ export default function TexaloAiScreen() {
         note: result.note,
       });
 
-      const updated = [...nextHistory, aiMsg];
-      setMessages(updated);
-      void saveTexaloHistory(userId, updated);
+      setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
+      if (chatToken !== chatTokenRef.current) return;
+      // Nothing was saved, so give the text back to send again.
+      setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+      if (!overridePrompt) setInput((typed) => typed || prompt);
+      setStagedImage(imageSnapshot);
+      setStagedVideo(videoSnapshot);
       const msg =
         err instanceof Error && err.message
           ? err.message
           : 'Could not reach Texalo AI. Check your connection and try again.';
       setErrorBanner(msg);
     } finally {
-      setSending(false);
+      if (chatToken === chatTokenRef.current) setSending(false);
     }
   };
 
-  const handleClearChat = () => {
-    Alert.alert('New Texalo AI chat', 'Clear this conversation history?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear',
-        style: 'destructive',
-        onPress: () => {
-          setMessages([]);
-          setInteractionId(null);
-          setErrorBanner(null);
-          void clearTexaloHistory(userId);
-        },
-      },
-    ]);
+  const startNewChat = () => {
+    chatTokenRef.current += 1;
+    setHistoryOpen(false);
+    setMessages([]);
+    setConversationId(null);
+    setErrorBanner(null);
+    setSending(false);
+    setOpeningChat(false);
+  };
+
+  const openChat = async (id: string) => {
+    if (id === conversationId) {
+      setHistoryOpen(false);
+      return;
+    }
+    startNewChat();
+    const chatToken = chatTokenRef.current;
+    setOpeningChat(true);
+    try {
+      const loaded = await fetchAiConversation(id);
+      if (chatToken !== chatTokenRef.current) return;
+      setConversationId(id);
+      setMessages(loaded);
+      const last = loaded[loaded.length - 1];
+      if (last && TEXALO_AI_MODES.some((m) => m.key === last.mode)) setMode(last.mode);
+    } catch (err) {
+      if (chatToken !== chatTokenRef.current) return;
+      setErrorBanner(err instanceof Error ? err.message : 'Could not open this chat.');
+    } finally {
+      if (chatToken === chatTokenRef.current) setOpeningChat(false);
+    }
   };
 
   const handleShareText = async (text: string) => {
@@ -505,11 +455,10 @@ export default function TexaloAiScreen() {
   };
 
   const canSend =
-    Boolean(input.trim() || stagedImage || stagedVideo) && !sending;
+    Boolean(input.trim() || stagedImage || stagedVideo) && !sending && !openingChat;
 
   const firstName = (sessionData?.user?.name || '').trim().split(/\s+/)[0] || '';
   const ActiveModeIcon = MODE_ICONS[mode] ?? MessageCircle;
-  const showModelsButton = mode === 'image_gen' || mode === 'video_gen';
   const composerBg = isGlassTheme ? glass.cardBg : colors.surface;
   const composerBorder = isGlassTheme ? glass.border : colors.line;
 
@@ -604,7 +553,7 @@ export default function TexaloAiScreen() {
 
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
         >
           {/* HEADER */}
           <View style={styles.gHeader}>
@@ -636,25 +585,23 @@ export default function TexaloAiScreen() {
             </Pressable>
 
             <View style={styles.gHeaderRight}>
-              {showModelsButton ? (
-                <Pressable
-                  onPress={() => {
-                    setModelsModalTab(mode === 'video_gen' ? 'video' : 'image');
-                    setModelsModalOpen(true);
-                  }}
-                  style={styles.gIconBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel="Browse image and video models"
-                >
-                  <Cpu size={20} color={colors.text} strokeWidth={2} />
-                </Pressable>
-              ) : null}
               <Pressable
-                onPress={handleClearChat}
-                disabled={messages.length === 0 || sending}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setHistoryOpen(true);
+                }}
+                style={styles.gIconBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Saved AI chats"
+              >
+                <History size={20} color={colors.text} strokeWidth={2} />
+              </Pressable>
+              <Pressable
+                onPress={startNewChat}
+                disabled={messages.length === 0}
                 style={[
                   styles.gIconBtn,
-                  { opacity: messages.length === 0 || sending ? 0.35 : 1 },
+                  { opacity: messages.length === 0 ? 0.35 : 1 },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel="Start new Texalo AI conversation"
@@ -663,75 +610,6 @@ export default function TexaloAiScreen() {
               </Pressable>
             </View>
           </View>
-
-          {/* MODEL STRIP FOR IMAGE / VIDEO MODES */}
-          {(mode === 'image_gen' || mode === 'video_gen') && (
-            <View style={styles.activeModelsStripWrap}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.modesRow}
-              >
-                {(mode === 'video_gen' ? featuredVideoModels : featuredImageModels).map((m) => {
-                  const isSelected =
-                    mode === 'video_gen'
-                      ? selectedVideoModel === m.id
-                      : selectedImageModel === m.id;
-                  return (
-                    <Pressable
-                      key={m.id}
-                      onPress={() => {
-                        if (mode === 'video_gen') {
-                          setSelectedVideoModel(m.id);
-                        } else {
-                          setSelectedImageModel(m.id);
-                        }
-                      }}
-                      style={[
-                        styles.modelPill,
-                        {
-                          backgroundColor: isSelected ? colors.text : composerBg,
-                          borderColor: isSelected ? colors.text : colors.line,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.modelPillTitle,
-                          { color: isSelected ? colors.background : colors.text },
-                        ]}
-                      >
-                        {m.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.modelPillSub,
-                          { color: isSelected ? colors.background : colors.muted, opacity: isSelected ? 0.75 : 1 },
-                        ]}
-                      >
-                        {m.provider}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-                <Pressable
-                  onPress={() => {
-                    setModelsModalTab(mode === 'video_gen' ? 'video' : 'image');
-                    setModelsModalOpen(true);
-                  }}
-                  style={[styles.modelPill, { backgroundColor: colors.accentSoft, borderColor: colors.line }]}
-                >
-                  <Text style={[styles.modelPillTitle, { color: colors.accentText }]}>
-                    All{' '}
-                    {mode === 'video_gen'
-                      ? `${catalogVideoModels.length} video`
-                      : `${catalogImageModels.length} image`}
-                  </Text>
-                  <Text style={[styles.modelPillSub, { color: colors.muted }]}>Browse catalog</Text>
-                </Pressable>
-              </ScrollView>
-            </View>
-          )}
 
           {errorBanner ? (
             <View
@@ -755,7 +633,9 @@ export default function TexaloAiScreen() {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {messages.length === 0 ? (
+            {openingChat ? (
+              <ActivityIndicator size="small" color={colors.accentText} />
+            ) : messages.length === 0 ? (
               <View style={styles.gEmpty}>
                 <View style={styles.gGreeting}>
                   <Text
@@ -972,6 +852,14 @@ export default function TexaloAiScreen() {
 
           {/* COMPOSER */}
           <View style={styles.gComposerWrap}>
+            {mediaKind && modelChoices.length > 1 ? (
+              <AiModelPicker
+                models={modelChoices}
+                selectedId={selectedModelId}
+                disabled={sending}
+                onSelect={(id) => setChosenModelIds((prev) => ({ ...prev, [mediaKind]: id }))}
+              />
+            ) : null}
             <View style={[styles.gComposer, { backgroundColor: composerBg, borderColor: composerBorder }]}>
               {stagedImage || stagedVideo ? (
                 <View style={[styles.gStaged, { backgroundColor: colors.accentSoft }]}>
@@ -1015,9 +903,9 @@ export default function TexaloAiScreen() {
                     : mode === 'study'
                       ? 'Type or build an equation, e.g. 2x + 3 = 11'
                       : mode === 'image_gen'
-                        ? `Describe an image (${selectedImageModelMeta.name})`
+                        ? 'Describe an image'
                         : mode === 'video_gen'
-                          ? `Describe a video (${selectedVideoModelMeta.name})`
+                          ? 'Describe a video'
                           : mode === 'video_edit'
                             ? 'Attach a video and describe edits'
                             : 'Ask Texalo'
@@ -1200,173 +1088,23 @@ export default function TexaloAiScreen() {
           </Pressable>
         </Modal>
 
-        {/* IMAGE & VIDEO MODELS BROWSER MODAL */}
-        <Modal
-          visible={modelsModalOpen}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setModelsModalOpen(false)}
-        >
-          <View style={styles.modalBackdrop}>
-            <SafeAreaView
-              style={[
-                styles.modelsModalSheet,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: isGlassTheme ? glass.border : colors.line,
-                },
-              ]}
-              edges={['bottom']}
-            >
-              <View style={styles.modelsModalHeader}>
-                <Text style={[styles.modelsModalTitle, { color: colors.text }]}>
-                  Image & Video Models
-                </Text>
-                <Pressable
-                  onPress={() => setModelsModalOpen(false)}
-                  style={[
-                    styles.stagedClose,
-                    { backgroundColor: colors.accentSoft },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Close models browser"
-                >
-                  <X size={18} color={colors.text} />
-                </Pressable>
-              </View>
-
-              <View style={styles.modalTabsRow}>
-                <FilterChip
-                  label={`Image Models (${catalogImageModels.length})`}
-                  selected={modelsModalTab === 'image'}
-                  onPress={() => setModelsModalTab('image')}
-                />
-                <FilterChip
-                  label={`Video Models (${catalogVideoModels.length})`}
-                  selected={modelsModalTab === 'video'}
-                  onPress={() => setModelsModalTab('video')}
-                />
-              </View>
-
-              <View
-                style={[
-                  styles.modalSearchWrap,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.line,
-                  },
-                ]}
-              >
-                <Search size={16} color={colors.muted} />
-                <TextInput
-                  style={[styles.modalSearchInput, { color: colors.text }]}
-                  placeholder={
-                    modelsModalTab === 'image'
-                      ? 'Search Nano Banana, GPT Image, FLUX, Seedream...'
-                      : 'Search Gemini Omni, Veo, Kling, Wan, Grok...'
-                  }
-                  placeholderTextColor={colors.muted}
-                  value={modelSearch}
-                  onChangeText={setModelSearch}
-                />
-              </View>
-
-              <FlatList
-                data={filteredModalModels}
-                keyExtractor={(item) => item.id}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.modalListContent}
-                renderItem={({ item }) => {
-                  const selected =
-                    modelsModalTab === 'video'
-                      ? selectedVideoModel === item.id
-                      : selectedImageModel === item.id;
-                  return (
-                    <Pressable
-                      onPress={() => {
-                        if (modelsModalTab === 'video') {
-                          setSelectedVideoModel(item.id);
-                          setMode('video_gen');
-                        } else {
-                          setSelectedImageModel(item.id);
-                          setMode('image_gen');
-                        }
-                        setModelsModalOpen(false);
-                      }}
-                      style={[
-                        styles.modalModelRow,
-                        {
-                          backgroundColor: selected
-                            ? colors.accentSoft
-                            : colors.background,
-                          borderColor: selected ? colors.accent : colors.line,
-                        },
-                      ]}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <View style={styles.modalModelTitleRow}>
-                          <Text
-                            style={[
-                              styles.modalModelName,
-                              { color: colors.text },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {item.name}
-                          </Text>
-                          <View
-                            style={[
-                              styles.providerChip,
-                              { backgroundColor: colors.accentSoft },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.providerChipText,
-                                { color: colors.accentText },
-                              ]}
-                            >
-                              {item.provider}
-                            </Text>
-                          </View>
-                        </View>
-                        <Text
-                          style={[
-                            styles.modalModelId,
-                            { color: colors.muted },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {item.id}
-                          {item.pricingDesc || item.pricingHint
-                            ? ` · ${item.pricingDesc || item.pricingHint}`
-                            : ''}
-                        </Text>
-                      </View>
-                      {selected ? (
-                        <View
-                          style={[
-                            styles.selectedTag,
-                            { backgroundColor: colors.accent },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.selectedTagText,
-                              { color: colors.onAccent },
-                            ]}
-                          >
-                            Active
-                          </Text>
-                        </View>
-                      ) : null}
-                    </Pressable>
-                  );
-                }}
-              />
-            </SafeAreaView>
-          </View>
-        </Modal>
+        <AiHistoryModal
+          visible={historyOpen}
+          activeId={conversationId}
+          onOpen={(id) => {
+            void openChat(id);
+          }}
+          onNew={startNewChat}
+          onDeleted={(id) => {
+            // Stay on the list, but clear the deleted chat behind it.
+            if (id !== conversationId) return;
+            chatTokenRef.current += 1;
+            setMessages([]);
+            setConversationId(null);
+            setSending(false);
+          }}
+          onClose={() => setHistoryOpen(false)}
+        />
       </SafeAreaView>
     </>
   );
@@ -1508,54 +1246,6 @@ const styles = StyleSheet.create({
   gSheetRowSub: { fontSize: 12.5, lineHeight: 17, fontFamily: tf.regular },
   safe: { flex: 1 },
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    gap: 10,
-    borderBottomWidth: 1,
-  },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: {
-    flex: 1,
-    minWidth: 0,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  sparkBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontFamily: tf.bold,
-    letterSpacing: -0.3,
-  },
-  headerSub: {
-    fontSize: 12,
-    marginTop: 2,
-    fontFamily: tf.regular,
-  },
-  modesWrap: {
-    paddingVertical: 10,
-  },
-  modesRow: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
   errorBanner: {
     marginHorizontal: 16,
     marginBottom: 8,
@@ -1568,80 +1258,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: tf.medium,
   },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 24,
-    gap: 12,
-  },
-  heroCard: {
-    padding: 22,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  heroOrb: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  heroTitle: {
-    fontSize: 22,
-    fontFamily: tf.display,
-  },
-  heroSub: {
-    fontSize: 14.5,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 6,
-    marginBottom: 18,
-    fontFamily: tf.regular,
-  },
-  startersWrap: {
-    width: '100%',
-    gap: 9,
-  },
-  starterPill: {
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-  },
-  starterText: {
-    fontSize: 14,
-    fontFamily: tf.semibold,
-  },
-  bubbleWrap: {
-    width: '100%',
-  },
-  userAlign: {
-    alignItems: 'flex-end',
-  },
-  aiAlign: {
-    alignItems: 'flex-start',
-  },
-  bubble: {
-    maxWidth: '88%',
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    borderRadius: 20,
-    gap: 9,
-  },
-  userBubble: {
-    borderBottomRightRadius: 6,
-  },
-  aiBubble: {
-    borderBottomLeftRadius: 6,
-    borderWidth: 1,
-  },
-  bubbleMediaImg: {
-    width: 240,
-    height: 180,
-    borderRadius: 16,
-    backgroundColor: '#12111D',
-  },
   inlineVideoWrap: {
     width: 240,
     height: 170,
@@ -1653,58 +1269,10 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  svgDiagramCard: {
-    width: 260,
-    minHeight: 220,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    padding: 8,
-    overflow: 'hidden',
-  },
-  bubbleText: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontFamily: tf.regular,
-  },
   noteCaption: {
     fontSize: 12,
     fontStyle: 'italic',
     fontFamily: tf.regular,
-  },
-  bubbleActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 2,
-  },
-  actionChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  actionChipText: {
-    fontSize: 12,
-    fontFamily: tf.bold,
-  },
-  thinkingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  thinkingText: {
-    fontSize: 13.5,
-    fontFamily: tf.regular,
-  },
-  stagedBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   stagedThumb: {
     width: 40,
@@ -1730,112 +1298,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-  },
-  mediaAttachBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  input: {
-    flex: 1,
-    minHeight: 46,
-    maxHeight: 120,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 15,
-    fontFamily: tf.regular,
-  },
-  sendBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modelsHeaderBtn: {
-    height: 40,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  modelsHeaderText: {
-    fontSize: 13,
-    fontFamily: tf.bold,
-  },
-  activeModelsStripWrap: {
-    paddingBottom: 8,
-  },
-  modelPill: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    minHeight: 40,
-    justifyContent: 'center',
-  },
-  modelPillTitle: {
-    fontSize: 13,
-    fontFamily: tf.bold,
-  },
-  modelPillSub: {
-    fontSize: 11,
-    fontFamily: tf.medium,
-    marginTop: 1,
-  },
-  modelsSectionCard: {
-    padding: 15,
-    gap: 11,
-  },
-  modelsSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  modelsSectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  modelsSectionTitle: {
-    fontSize: 14.5,
-    fontFamily: tf.bold,
-  },
-  modelsSeeAll: {
-    fontSize: 13,
-    fontFamily: tf.bold,
-  },
-  modelsShowcaseList: {
-    gap: 9,
-  },
-  modelGridCard: {
-    width: 148,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 15,
-    borderWidth: 1,
-    gap: 3,
-  },
-  modelCardName: {
-    fontSize: 13.5,
-    fontFamily: tf.bold,
-  },
-  modelCardMeta: {
-    fontSize: 11.5,
-    fontFamily: tf.medium,
-  },
   generatedModelBadge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -1853,92 +1315,5 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
     backgroundColor: 'rgba(12,10,24,0.52)',
-  },
-  modelsModalSheet: {
-    maxHeight: '84%',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderTopWidth: 1,
-    paddingTop: 14,
-  },
-  modelsModalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingBottom: 12,
-  },
-  modelsModalTitle: {
-    fontSize: 19,
-    fontFamily: tf.bold,
-  },
-  modalTabsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 18,
-    paddingBottom: 10,
-  },
-  modalSearchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 18,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    height: 44,
-  },
-  modalSearchInput: {
-    flex: 1,
-    fontSize: 14.5,
-    fontFamily: tf.regular,
-  },
-  modalListContent: {
-    paddingHorizontal: 18,
-    paddingBottom: 26,
-    gap: 9,
-  },
-  modalModelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  modalModelTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modalModelName: {
-    fontSize: 14.5,
-    fontFamily: tf.bold,
-    flexShrink: 1,
-  },
-  providerChip: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  providerChipText: {
-    fontSize: 11,
-    fontFamily: tf.bold,
-  },
-  modalModelId: {
-    fontSize: 12,
-    marginTop: 3,
-    fontFamily: tf.regular,
-  },
-  selectedTag: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  selectedTagText: {
-    fontSize: 11.5,
-    fontFamily: tf.bold,
   },
 });

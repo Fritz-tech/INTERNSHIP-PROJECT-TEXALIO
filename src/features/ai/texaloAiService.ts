@@ -15,196 +15,6 @@ export type TexaloAiMode =
   | 'video_edit'
   | 'notes';
 
-export interface TexaloAiModelOption {
-  id: string;
-  name: string;
-  provider: string;
-  category: 'image' | 'video';
-  badge?: string;
-  pricingHint?: string;
-  pricingDesc?: string;
-  taskTypes?: string[];
-  supportsImageInput?: boolean;
-  supportsVideoInput?: boolean;
-  featured?: boolean;
-}
-
-export interface TexaloAiModelsCatalog {
-  configured: boolean;
-  featuredImageModels: TexaloAiModelOption[];
-  featuredVideoModels: TexaloAiModelOption[];
-  catalogImageModels: TexaloAiModelOption[];
-  catalogVideoModels: TexaloAiModelOption[];
-  error?: unknown;
-}
-
-export const DEFAULT_TEXALO_IMAGE_MODELS: TexaloAiModelOption[] = [
-  {
-    id: 'nano-banana-3',
-    name: 'Nano Banana 3',
-    provider: 'Google',
-    category: 'image',
-    badge: 'Fast · Edit',
-    pricingHint: '~4 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'gpt-image-2-text-to-image',
-    name: 'GPT Image 2',
-    provider: 'OpenAI',
-    category: 'image',
-    badge: 'Typography',
-    pricingHint: '~6 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'flux-3/klein-text-to-image',
-    name: 'FLUX 3 Klein',
-    provider: 'Black Forest Labs',
-    category: 'image',
-    badge: 'Best Value',
-    pricingHint: '~1.6 cr',
-    supportsImageInput: false,
-    featured: true,
-  },
-  {
-    id: 'flux-2/pro-text-to-image',
-    name: 'FLUX.2 Pro',
-    provider: 'Black Forest Labs',
-    category: 'image',
-    badge: 'Photoreal',
-    pricingHint: '~5 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'google/imagen4-fast',
-    name: 'Imagen 4 Fast',
-    provider: 'Google',
-    category: 'image',
-    badge: 'Sharp',
-    pricingHint: '~4 cr',
-    supportsImageInput: false,
-    featured: true,
-  },
-  {
-    id: 'seedream/5-5-text-to-image',
-    name: 'Seedream 5.5',
-    provider: 'ByteDance',
-    category: 'image',
-    badge: 'Creative',
-    pricingHint: '~3.6 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'grok-imagine-image-2-0/text-to-image',
-    name: 'Grok Imagine 2.0',
-    provider: 'Grok',
-    category: 'image',
-    badge: 'Stylized',
-    pricingHint: '~4 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'qwen3/text-to-image',
-    name: 'Qwen Image 3.0',
-    provider: 'Qwen',
-    category: 'image',
-    badge: 'Versatile',
-    pricingHint: '~4.8 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-];
-
-export const DEFAULT_TEXALO_VIDEO_MODELS: TexaloAiModelOption[] = [
-  {
-    id: 'google/gemini-omni-flash-1-2',
-    name: 'Gemini Omni 1.2 Flash',
-    provider: 'Google',
-    category: 'video',
-    badge: 'Text · Img · Vid',
-    pricingHint: '~4 cr/s',
-    supportsImageInput: true,
-    supportsVideoInput: true,
-    featured: true,
-  },
-  {
-    id: 'bytedance/v1-lite-text-to-video',
-    name: 'Seedance V1 Lite',
-    provider: 'ByteDance',
-    category: 'video',
-    badge: 'Best Value',
-    pricingHint: '~2 cr/s',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'grok-imagine/text-to-video',
-    name: 'Grok Imagine Video',
-    provider: 'Grok',
-    category: 'video',
-    badge: 'With Audio',
-    pricingHint: '~2.4 cr/s',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'pixverse-v6/text-to-video',
-    name: 'Pixverse V6',
-    provider: 'Pixverse',
-    category: 'video',
-    badge: 'Smooth',
-    pricingHint: '~4 cr/s',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'hailuo/02-text-to-video-standard',
-    name: 'Hailuo 02 Standard',
-    provider: 'Hailuo',
-    category: 'video',
-    badge: 'Physics',
-    pricingHint: '~5 cr/s',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'veo-3-1',
-    name: 'Veo 3.1 Lite',
-    provider: 'Google',
-    category: 'video',
-    badge: 'Cinema HD',
-    pricingHint: '~30 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'wan/2-5-text-to-video',
-    name: 'Wan 2.5',
-    provider: 'Wan',
-    category: 'video',
-    badge: '720p HD',
-    pricingHint: '~12 cr/s',
-    supportsImageInput: true,
-    featured: true,
-  },
-  {
-    id: 'kling/v2-5-turbo-text-to-video-pro',
-    name: 'Kling 2.5 Turbo Pro',
-    provider: 'Kling',
-    category: 'video',
-    badge: 'Pro Motion',
-    pricingHint: '~63 cr',
-    supportsImageInput: true,
-    featured: true,
-  },
-];
-
 export interface TexaloMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -300,8 +110,8 @@ export const TEXALO_AI_MODES: TexaloAiModeOption[] = [
   },
 ];
 
-const HISTORY_STORAGE_PREFIX = '@textlio/texalo_ai_history_';
-const MAX_STORED_MESSAGES = 50;
+/** Where app versions before saved chats kept their single conversation. */
+const LEGACY_HISTORY_PREFIX = '@textlio/texalo_ai_history_';
 
 export function createTexaloMessage(params: {
   role: 'user' | 'assistant';
@@ -332,72 +142,89 @@ export function createTexaloMessage(params: {
   };
 }
 
-export async function loadTexaloHistory(
-  userId?: string | null
-): Promise<TexaloMessage[]> {
+export interface AiConversation {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+/** Lists saved chats, newest first. With a query, matches words and meaning. */
+export async function fetchAiConversations(query = ''): Promise<AiConversation[]> {
+  const q = query.trim();
+  const data = await fetchAuthenticatedBackend<{
+    conversations?: AiConversation[];
+    error?: unknown;
+  }>(`/ai/conversations${q ? `?q=${encodeURIComponent(q)}` : ''}`, {
+    fallbackError: 'Could not load your chats',
+  });
+  return data.conversations ?? [];
+}
+
+export async function fetchAiConversation(id: string): Promise<TexaloMessage[]> {
+  const data = await fetchAuthenticatedBackend<{
+    messages?: TexaloMessage[];
+    error?: unknown;
+  }>(`/ai/conversations/${encodeURIComponent(id)}`, {
+    fallbackError: 'Could not open this chat',
+  });
+  return (data.messages ?? []).map((message) => ({
+    ...message,
+    generatedImageUrl: resolveBackendAssetUrl(message.generatedImageUrl),
+    generatedVideoUrl: resolveBackendAssetUrl(message.generatedVideoUrl),
+  }));
+}
+
+export async function renameAiConversation(id: string, title: string): Promise<AiConversation> {
+  const data = await fetchAuthenticatedBackend<{
+    conversation: AiConversation;
+    error?: unknown;
+  }>(`/ai/conversations/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: { title },
+    fallbackError: 'Could not rename this chat',
+  });
+  return data.conversation;
+}
+
+export async function deleteAiConversation(id: string): Promise<void> {
+  await fetchAuthenticatedBackend<{ error?: unknown }>(
+    `/ai/conversations/${encodeURIComponent(id)}`,
+    { method: 'DELETE', fallbackError: 'Could not delete this chat' }
+  );
+}
+
+/**
+ * Moves the one chat older versions kept on this phone into the account, then
+ * removes the local copy. The copy stays if the upload fails, for a later try.
+ */
+export async function importLegacyHistory(userId: string): Promise<void> {
   try {
-    const key = `${HISTORY_STORAGE_PREFIX}${userId || 'guest'}`;
+    const key = `${LEGACY_HISTORY_PREFIX}${userId}`;
     const raw = await AsyncStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (m): m is TexaloMessage =>
-        Boolean(m) &&
-        typeof m === 'object' &&
-        typeof (m as TexaloMessage).id === 'string' &&
-        ((m as TexaloMessage).role === 'user' ||
-          (m as TexaloMessage).role === 'assistant') &&
-        typeof (m as TexaloMessage).text === 'string'
-    );
-  } catch {
-    return [];
-  }
-}
-
-export async function saveTexaloHistory(
-  userId: string | null | undefined,
-  messages: TexaloMessage[]
-): Promise<void> {
-  try {
-    const key = `${HISTORY_STORAGE_PREFIX}${userId || 'guest'}`;
-    await AsyncStorage.setItem(
-      key,
-      JSON.stringify(messages.slice(-MAX_STORED_MESSAGES))
-    );
-  } catch {
-    // Best-effort local persistence
-  }
-}
-
-export async function clearTexaloHistory(
-  userId?: string | null
-): Promise<void> {
-  try {
-    const key = `${HISTORY_STORAGE_PREFIX}${userId || 'guest'}`;
+    if (!raw) return;
+    const messages = JSON.parse(raw) as unknown;
+    if (Array.isArray(messages) && messages.length > 0) {
+      await fetchAuthenticatedBackend<{ error?: unknown }>('/ai/conversations/import', {
+        method: 'POST',
+        body: { messages },
+        fallbackError: 'Could not import your chat',
+      });
+    }
     await AsyncStorage.removeItem(key);
   } catch {
-    // Ignore storage removal issues
+    // Tried again the next time Texalo opens.
   }
 }
 
 export interface SendTexaloAiResult {
   reply: string;
-  interactionId: string | null;
-  engine: string;
+  conversationId: string | null;
+  saveFailed: boolean;
   modelLabel: string;
   generatedImageUrl: string | null;
   generatedVideoUrl: string | null;
   svgMarkup: string | null;
   note: string | null;
-}
-
-export async function fetchTexaloAiModels(): Promise<TexaloAiModelsCatalog> {
-  return fetchAuthenticatedBackend<TexaloAiModelsCatalog>('/ai/models', {
-    method: 'GET',
-    timeoutMs: 15_000,
-    fallbackError: 'Could not load AI models',
-  });
 }
 
 export async function uploadAiVideoAsset(params: {
@@ -409,12 +236,41 @@ export async function uploadAiVideoAsset(params: {
   return uploaded.url;
 }
 
+export interface TexaloAiModel {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+/** The image and video models the server currently allows. */
+export async function fetchTexaloAiModels(): Promise<{
+  image: TexaloAiModel[];
+  video: TexaloAiModel[];
+}> {
+  const data = await fetchAuthenticatedBackend<{
+    featuredImageModels?: TexaloAiModel[];
+    featuredVideoModels?: TexaloAiModel[];
+    error?: unknown;
+  }>('/ai/models', {
+    method: 'GET',
+    timeoutMs: 15_000,
+    fallbackError: 'Could not load AI models',
+  });
+  return {
+    image: data.featuredImageModels ?? [],
+    video: data.featuredVideoModels ?? [],
+  };
+}
+
 export async function sendTexaloAiMessage(params: {
   message: string;
   mode: TexaloAiMode;
+  /** Model id from fetchTexaloAiModels, for images and videos. */
   selectedModel?: string;
-  history?: { role: 'user' | 'assistant'; text: string }[];
-  previousInteractionId?: string | null;
+  /** Saves the exchange to the account. Leave off for one-off helpers. */
+  saveChat?: boolean;
+  /** Continues this saved chat; a new one is created when empty. */
+  conversationId?: string | null;
   draftText?: string;
   contactName?: string;
   inputImageBase64?: string;
@@ -423,11 +279,11 @@ export async function sendTexaloAiMessage(params: {
   inputVideoMime?: string;
 }): Promise<SendTexaloAiResult> {
   const isLongMediaGen =
-    params.mode === 'video_gen' || params.mode === 'image_gen' || Boolean(params.selectedModel);
+    params.mode === 'video_gen' || params.mode === 'image_gen';
   const data = await fetchAuthenticatedBackend<{
     reply?: string;
-    interactionId?: string | null;
-    engine?: string;
+    conversationId?: string | null;
+    saveFailed?: boolean;
     modelLabel?: string;
     generatedImageUrl?: string | null;
     generatedVideoUrl?: string | null;
@@ -442,9 +298,8 @@ export async function sendTexaloAiMessage(params: {
       message: params.message,
       mode: params.mode,
       ...(params.selectedModel ? { selectedModel: params.selectedModel } : {}),
-      history: params.history ?? [],
-      ...(params.previousInteractionId
-        ? { previousInteractionId: params.previousInteractionId }
+      ...(params.saveChat
+        ? { saveChat: true, conversationId: params.conversationId ?? undefined }
         : {}),
       ...(params.draftText ? { draftText: params.draftText } : {}),
       ...(params.contactName ? { contactName: params.contactName } : {}),
@@ -471,8 +326,8 @@ export async function sendTexaloAiMessage(params: {
 
   return {
     reply,
-    interactionId: data.interactionId ?? null,
-    engine: data.engine || 'assistant',
+    conversationId: data.conversationId ?? null,
+    saveFailed: data.saveFailed === true,
     modelLabel: data.modelLabel || 'Texalo AI',
     generatedImageUrl: resolveBackendAssetUrl(data.generatedImageUrl),
     generatedVideoUrl: resolveBackendAssetUrl(data.generatedVideoUrl),

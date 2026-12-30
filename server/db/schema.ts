@@ -8,6 +8,8 @@ import {
   index,
   uniqueIndex,
   customType,
+  jsonb,
+  vector,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType({
@@ -186,6 +188,45 @@ export const chatReminder = pgTable(
   (table) => [
     index("chat_reminder_channel_idx").on(table.channelCid),
     index("chat_reminder_creator_idx").on(table.creatorId),
+  ],
+);
+
+export const AI_EMBEDDING_DIMENSIONS = 768;
+
+export const aiConversation = pgTable(
+  "ai_conversation",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("ai_conversation_user_idx").on(table.userId, table.updatedAt)],
+);
+
+export const aiMessage = pgTable(
+  "ai_message",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => aiConversation.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // 'user' | 'assistant'
+    text: text("text").notNull(),
+    mode: text("mode").notNull(),
+    media: jsonb("media"),
+    embedding: vector("embedding", { dimensions: AI_EMBEDDING_DIMENSIONS }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("ai_message_conversation_idx").on(table.conversationId, table.createdAt),
+    index("ai_message_user_idx").on(table.userId),
   ],
 );
 

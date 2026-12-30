@@ -177,14 +177,20 @@ export function groupStatusesByUser(
   return groups;
 }
 
-export function formatRemainingExpiry(expiresAtIso: string): string {
-  const ms = new Date(expiresAtIso).getTime() - Date.now();
-  if (!Number.isFinite(ms) || ms <= 0) return 'Expiring';
-  const totalMinutes = Math.ceil(ms / 60_000);
-  if (totalMinutes < 60) return `${totalMinutes}m left`;
-  const hours = Math.floor(totalMinutes / 60);
-  if (hours < 24) return `${hours}h left`;
-  const days = Math.floor(hours / 24);
-  const remHours = hours % 24;
-  return remHours > 0 ? `${days}d ${remHours}h left` : `${days}d left`;
+/** "Just now", "12 min ago", "3 h ago", "Yesterday", "2 days ago". */
+export function formatStatusAge(iso: string): string {
+  const ms = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 60_000) return 'Just now';
+  const mins = Math.floor(ms / 60_000);
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return hours < 48 ? 'Yesterday' : `${Math.floor(hours / 24)} days ago`;
+}
+
+/** "expires in 23 h" */
+export function formatStatusExpiry(iso: string): string {
+  const mins = Math.ceil((Date.parse(iso) - Date.now()) / 60_000);
+  if (!Number.isFinite(mins) || mins <= 0) return 'expiring';
+  return mins < 60 ? `expires in ${mins} min` : `expires in ${Math.floor(mins / 60)} h`;
 }

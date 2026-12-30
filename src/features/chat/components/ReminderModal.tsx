@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -190,6 +191,7 @@ export function ReminderModal({
           </Pressable>
         </View>
 
+        <KeyboardAvoidingView behavior="padding" style={styles.safe}>
         <ScrollView
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
@@ -460,6 +462,7 @@ export function ReminderModal({
             </View>
           ) : null}
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

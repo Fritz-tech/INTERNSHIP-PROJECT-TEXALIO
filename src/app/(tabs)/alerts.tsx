@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
-import { Bell, ChevronRight, Plus } from 'lucide-react-native';
+import { Bell, ChevronRight, Play, Plus } from 'lucide-react-native';
 import {
   memo,
   useCallback,
@@ -31,12 +31,15 @@ import { parseStreamTimestampMs } from '@/features/chat/presenceUtils';
 import { type ChatReminder, fetchMyReminders } from '@/features/chat/remindersService';
 import { StatusComposerModal } from '@/features/status/StatusComposerModal';
 import { StatusViewerModal } from '@/features/status/StatusViewerModal';
+import { loadSeenStatusIds, saveSeenStatusIds } from '@/features/status/statusSeen';
 import {
   type UserStatusGroup,
   type UserStatusItem,
   fetchActiveStatuses,
+  formatStatusAge,
   groupStatusesByUser,
 } from '@/features/status/statusService';
+import { authClient } from '@/services/auth-client';
 import {
   getChatClient,
   useStreamChatConnectionState,
@@ -168,17 +171,6 @@ function buildNotificationFromChannel(
   };
 }
 
-/** "Just now", "12 min ago", "3 h ago", "Yesterday". */
-function formatStatusAge(iso: string): string {
-  const ms = Date.now() - Date.parse(iso);
-  if (!Number.isFinite(ms) || ms < 60_000) return 'Just now';
-  const mins = Math.floor(ms / 60_000);
-  if (mins < 60) return `${mins} min ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return 'Yesterday';
-}
-
 const NotificationAvatar = memo(function NotificationAvatar({
   id,
   name,
@@ -222,6 +214,7 @@ export default function AlertsScreen() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [viewerGroup, setViewerGroup] = useState<UserStatusGroup | null>(null);
+  const [seenIds, setSeenIds] = useState<Set<string>>(() => new Set());
   const [reminders, setReminders] = useState<ChatReminder[]>([]);
 
   const [loading, setLoading] = useState(true);
@@ -348,9 +341,25 @@ export default function AlertsScreen() {
     };
   }, [chatState.status, loadNotifications]);
 
+  useEffect(() => {
+    void loadSeenStatusIds().then(setSeenIds);
+  }, []);
+
+  const handleStatusSeen = useCallback((statusId: string) => {
+    setSeenIds((prev) => {
+      if (prev.has(statusId)) return prev;
+      const next = new Set(prev).add(statusId);
+      void saveSeenStatusIds(next);
+      return next;
+    });
+  }, []);
+
+  // From the login, not the chat connection, which may still be starting.
+  const { data: session } = authClient.useSession();
+  const myUserId = session?.user.id ?? chatState.userId;
   const statusGroups = useMemo(
-    () => groupStatusesByUser(statuses, chatState.userId),
-    [chatState.userId, statuses]
+    () => groupStatusesByUser(statuses, myUserId),
+    [myUserId, statuses]
   );
 
   const handleMarkAllRead = async () => {
@@ -414,7 +423,9 @@ export default function AlertsScreen() {
     const onCard = isImage || (isText && latest?.bgColor) ? '#FFFFFF' : tint.fg;
     const subOnCard = isImage || (isText && latest?.bgColor) ? 'rgba(255,255,255,0.82)' : tint.fg;
     const name = group.isMine ? 'My status' : group.userName.split(' ')[0];
-    const when = latest ? formatStatusAge(latest.createdAt) : '';
+    const isVideo = latest?.mediaType === 'video';
+    const seen = !group.isMine && group.items.every((item) => seenIds.has(item.id));
+    const when = !latest ? '' : seen ? 'Seen' : formatStatusAge(latest.createdAt);
 
     return (
       <ScalePressable
@@ -439,7 +450,7 @@ export default function AlertsScreen() {
           </>
         ) : null}
 
-        <View style={[styles.statusRing, { borderColor: colors.accent }]}>
+        <View style={[styles.statusRing, { borderColor: seen ? 'rgba(17,17,22,0.22)' : colors.accent }]}>
           <View style={[styles.statusRingInner, { backgroundColor: '#FFFFFF' }]}>
             {group.userImage ? (
               <Image
@@ -464,6 +475,10 @@ export default function AlertsScreen() {
           >
             {latest.textContent}
           </Text>
+        ) : isVideo ? (
+          <View style={[styles.statusPlay, { backgroundColor: colors.ink }]}>
+            <Play size={22} color={colors.onInk} fill={colors.onInk} strokeWidth={2} />
+          </View>
         ) : null}
 
         <View>
@@ -741,6 +756,13 @@ export default function AlertsScreen() {
         visible={Boolean(viewerGroup)}
         group={viewerGroup}
         onClose={() => setViewerGroup(null)}
+        onFinished={() => {
+          // Roll on to the next person, as long as this one was not your own.
+          const at = statusGroups.findIndex((g) => g.userId === viewerGroup?.userId);
+          const next = viewerGroup?.isMine || at < 0 ? null : statusGroups[at + 1];
+          setViewerGroup(next ?? null);
+        }}
+        onSeen={handleStatusSeen}
         onDeleted={(deletedId) => {
           setStatuses((prev) => prev.filter((s) => s.id !== deletedId));
           setViewerGroup((prev) =>
@@ -857,6 +879,14 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     includeFontPadding: false,
     fontFamily: tf.displaySemibold,
+  },
+  statusPlay: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusName: {
     fontSize: 13,

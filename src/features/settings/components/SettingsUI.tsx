@@ -4,7 +4,6 @@ import { type ComponentRef, type ReactNode, type Ref, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StatusBar,
   type StyleProp,
@@ -46,7 +45,7 @@ export function SettingsScreenContainer({
       <ElegantBackdrop />
       <KeyboardAvoidingView
         style={s.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <ScrollView
           contentContainerStyle={s.scroll}

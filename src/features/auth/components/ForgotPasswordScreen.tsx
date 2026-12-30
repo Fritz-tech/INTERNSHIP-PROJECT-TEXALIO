@@ -79,7 +79,7 @@ export function ForgotPasswordScreen({
         const code = getAuthErrorCode(error);
         if (code === 'RESET_PASSWORD_DISABLED') {
           setFormError(
-            'Password reset email delivery is not configured on the server yet. Add RESEND_API_KEY and EMAIL_FROM to the backend .env.'
+            'We could not send the email right now. Please try again later.'
           );
           return;
         }

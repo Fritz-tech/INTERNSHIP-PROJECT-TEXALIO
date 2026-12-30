@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { Alert } from 'react-native';
 
+import { beginCallAudio } from './callAudio';
 import { isPairBlocked } from '../../services/blocking';
 import { requestCallPermissions } from '../../services/callPermissions';
 import {
@@ -333,6 +334,8 @@ export function CallCoordinatorProvider({
         video,
       });
 
+      await beginCallAudio(video);
+
       router.push({
         pathname: '/calls/[id]',
         params: {
@@ -400,6 +403,8 @@ export function CallCoordinatorProvider({
         memberIds: callableMembers,
         video,
       });
+
+      await beginCallAudio(true);
 
       router.push({
         pathname: '/calls/[id]',

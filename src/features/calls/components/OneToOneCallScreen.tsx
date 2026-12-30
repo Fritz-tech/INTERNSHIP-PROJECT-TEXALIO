@@ -231,8 +231,9 @@ function ActiveOneToOneCallSession({
       );
       if (targetDevice) {
         sdk.callManager.audioDevices.select(targetDevice.id);
+      } else {
+        sdk.callManager.speaker.setForceSpeakerphoneOn(nextSpeaker);
       }
-      sdk.callManager.speaker.setForceSpeakerphoneOn(nextSpeaker);
     } catch {
       // Ignore native audio-routing fallback errors on unsupported devices.
     }

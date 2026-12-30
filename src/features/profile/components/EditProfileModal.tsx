@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -143,7 +142,7 @@ function EditProfileForm({
     >
       <KeyboardAvoidingView
         style={st.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <ScrollView
           contentContainerStyle={st.scroll}

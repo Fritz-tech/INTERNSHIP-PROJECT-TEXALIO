@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 
+import { beginCallAudio, endCallAudio } from '../../features/calls/callAudio';
 import { useCallCoordinator } from '../../features/calls/CallContext';
 import { callColors } from '../../features/calls/components/CallParts';
 import { CallPermissionScreen } from '../../features/calls/components/CallPermissionScreen';
@@ -82,6 +83,7 @@ function IncomingRingtoneLoop({ source }: { source: AudioSource }) {
 
 function releaseCallMedia(call: Call | undefined) {
   Vibration.cancel();
+  endCallAudio();
   if (!call) return;
   void call.screenShare.disable(true).catch(() => {});
   void call.camera.disable().catch(() => {});
@@ -580,6 +582,7 @@ export default function CallDetailScreen() {
     }
 
     try {
+      await beginCallAudio(isVideo || isGroupCall);
       try {
         const sdk = loadStreamVideoSDK();
         sdk?.callManager.start({
@@ -668,6 +671,11 @@ export default function CallDetailScreen() {
       setIsVideo(false);
       setBusyIncomingAction(true);
       try {
+        await beginCallAudio(isGroupCall);
+        loadStreamVideoSDK()?.callManager.start({
+          audioRole: 'communicator',
+          deviceEndpointType: isGroupCall ? 'speaker' : 'earpiece',
+        });
         await call.camera.disable().catch(() => {});
         await call.microphone.enable();
         await call.join();
@@ -677,6 +685,7 @@ export default function CallDetailScreen() {
         setBusyIncomingAction(false);
         setExternalPhase('failed');
         setMode('active');
+        releaseCallMedia(call);
       }
       return;
     }
@@ -705,6 +714,7 @@ export default function CallDetailScreen() {
     displayPeerId,
     displayPeerImage,
     displayPeerName,
+    isGroupCall,
     markCallScreenClosed,
     mode,
     permReturnMode,

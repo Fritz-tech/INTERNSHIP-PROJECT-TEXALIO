@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isCallAudioActive } from '@/features/calls/callAudio';
 import { GlassSurface } from '@/components/GlassUI';
 import { useSettingsPreferences } from '@/features/settings/preferences';
 import { isPairBlocked } from '@/services/blocking';
@@ -56,6 +57,8 @@ function SmsToneOneShotPlayer({ source }: { source: AudioSource }) {
   const player = useAudioPlayer(source);
 
   useEffect(() => {
+    // A sound here would take over the call's audio and break up the voice.
+    if (isCallAudioActive()) return;
     void setAudioModeAsync({
       allowsRecording: false,
       playsInSilentMode: true,

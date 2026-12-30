@@ -2,6 +2,7 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
 import { bearer } from 'better-auth/plugins';
+import nodemailer from 'nodemailer';
 import os from 'node:os';
 
 import './env.js';
@@ -28,7 +29,24 @@ if (missingEnvVars.length > 0) {
 const isProduction = process.env.NODE_ENV === 'production';
 const resendApiKey = process.env.RESEND_API_KEY?.trim();
 const emailFrom = process.env.EMAIL_FROM?.trim();
-const hasEmailDelivery = Boolean(resendApiKey && emailFrom);
+// Gmail needs no domain: a Google account plus an app password is enough.
+const gmailUser = process.env.GMAIL_USER?.trim();
+const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
+const hasResend = Boolean(resendApiKey && emailFrom);
+const gmailTransport =
+  !hasResend && gmailUser && gmailAppPassword
+    ? nodemailer.createTransport({
+        service: 'gmail',
+        auth: { user: gmailUser, pass: gmailAppPassword },
+      })
+    : null;
+const hasEmailDelivery = hasResend || Boolean(gmailTransport);
+
+if (!hasEmailDelivery) {
+  console.warn(
+    'Password reset emails are off: set GMAIL_USER and GMAIL_APP_PASSWORD, or RESEND_API_KEY and EMAIL_FROM.'
+  );
+}
 
 function escapeHtml(value) {
   return String(value)
@@ -37,6 +55,20 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+async function sendEmail(message) {
+  if (gmailTransport) {
+    await gmailTransport.sendMail({
+      from: { name: 'Textlio', address: gmailUser },
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+    return;
+  }
+  await sendResendEmail(message);
 }
 
 async function sendResendEmail({ to, subject, text, html, label }) {
@@ -60,17 +92,26 @@ async function sendResendEmail({ to, subject, text, html, label }) {
   }
 }
 
-async function sendPasswordResetEmail({ user, url }) {
-  const name = user?.name ? escapeHtml(user.name) : 'there';
+async function sendPasswordResetEmail({ user, token }) {
+  const name = user?.name?.trim() || 'there';
+  // Opens a page on this server, so the link works on any phone or computer,
+  // with or without the app installed.
+  const base = process.env.BETTER_AUTH_URL.trim().replace(/\/+$/, '');
+  const url = `${base}/reset-password?token=${encodeURIComponent(token)}`;
   const safeUrl = escapeHtml(url);
 
-  await sendResendEmail({
-    to: user.email,
-    subject: 'Reset your Textlio password',
-    text: `Hi ${user?.name || 'there'},\n\nReset your Textlio password using this link:\n${url}\n\nIf you did not request this, you can safely ignore this email.`,
-    html: `<p>Hi ${name},</p><p>Click the link below to reset your Textlio password:</p><p><a href="${safeUrl}">Reset password</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
-    label: 'Password reset email delivery',
-  });
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: 'Reset your Textlio password',
+      text: `Hi ${name},\n\nUse this link to choose a new Textlio password:\n${url}\n\nIt works once and expires in 1 hour. If you did not ask for this, ignore this email and your password stays the same.`,
+      html: `<div style="background:#F3F3F6;padding:32px 16px;font-family:Inter,Arial,sans-serif;color:#111116"><div style="max-width:440px;margin:0 auto;background:#FFFFFF;border-radius:24px;padding:32px"><p style="margin:0 0 20px;font-size:18px;font-weight:700">Textlio</p><h1 style="margin:0 0 12px;font-size:26px;line-height:1.2">Reset your password</h1><p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#6B6B76">Hi ${escapeHtml(name)}, tap the button to choose a new password. The link works once and expires in 1 hour.</p><a href="${safeUrl}" style="display:inline-block;background:#5B4EF5;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;padding:15px 26px;border-radius:999px">Choose a new password</a><p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#6B6B76">If you did not ask for this, ignore this email and your password stays the same.</p></div></div>`,
+      label: 'Password reset email delivery',
+    });
+  } catch (error) {
+    console.error('Password reset email failed:', error?.message || error);
+    throw error;
+  }
 }
 
 function getDevTrustedLanOrigins() {
@@ -131,6 +172,9 @@ export const auth = betterAuth({
     ...(hasEmailDelivery
       ? {
           sendResetPassword: sendPasswordResetEmail,
+          resetPasswordTokenExpiresIn: 60 * 60,
+          // A reset signs out every device, including anyone who got in before.
+          revokeSessionsOnPasswordReset: true,
         }
       : {}),
   },

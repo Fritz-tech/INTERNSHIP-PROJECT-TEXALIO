@@ -17,10 +17,21 @@ import "./env.js";
 import { auth } from "./auth.js";
 import { db, pool } from "./db/client.js";
 import {
-  getKieApiKey,
-  getKieModelsCatalog,
-  runKieMediaGeneration,
-} from "./kie.js";
+  describeRecall,
+  loadPromptContext,
+  registerAiHistoryRoutes,
+  saveExchange,
+} from "./ai-history.js";
+import {
+  MediaError,
+  generateFreeImage,
+} from "./free-media.js";
+import {
+  generateKieMedia,
+  getAiModelsCatalog,
+  isKieConfigured,
+} from "./kie-media.js";
+import { registerPasswordResetPage } from "./reset-page.js";
 import { deleteFromR2, fetchFromR2, uploadBufferToR2 } from "./r2.js";
 import {
   account,
@@ -50,6 +61,8 @@ app.use(
 
 // Mount Better Auth before express.json() so request bodies are not pre-consumed.
 app.all("/api/auth/*splat", toNodeHandler(auth));
+
+registerPasswordResetPage(app);
 
 app.use(express.json({ limit: "30mb" }));
 
@@ -1677,8 +1690,7 @@ app.get("/ai/models", async (req, res) => {
     const sessionData = await getVerifiedSession(req, res);
     if (!sessionData) return;
 
-    const catalog = await getKieModelsCatalog();
-    return res.json(catalog);
+    return res.json(getAiModelsCatalog());
   } catch (error) {
     console.error("Load AI models catalog failed:", error);
     return res.status(500).json({ error: "Could not load AI models catalog" });
@@ -1834,42 +1846,7 @@ async function callGroqBackup({ systemInstruction, history, prompt }) {
   return null;
 }
 
-async function generateCloudflareImage(prompt) {
-  const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
-  const accountId = process.env.R2_ACCOUNT_ID?.trim();
-  if (!token || !accountId) return null;
-
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 45_000);
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ prompt }),
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timeout);
-    if (!res.ok) return null;
-    const data = await res.json().catch(() => null);
-    const b64 = data?.result?.image;
-    if (typeof b64 === "string" && b64.length > 100) {
-      return {
-        buffer: Buffer.from(b64, "base64"),
-        mimeType: "image/jpeg",
-        ext: "jpg",
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
+registerAiHistoryRoutes(app, getVerifiedSession);
 
 app.post("/ai/chat", async (req, res) => {
   try {
@@ -1916,7 +1893,19 @@ app.post("/ai/chat", async (req, res) => {
       ? rawMode
       : "talk";
 
+    // Current app versions save chats to the account. Older builds send their own
+    // history instead and keep working as before.
+    const saveChat = req.body?.saveChat === true;
+    const conversationId =
+      saveChat && typeof req.body?.conversationId === "string"
+        ? req.body.conversationId.trim() || null
+        : null;
+
+    const selectedModel =
+      typeof req.body?.selectedModel === "string" ? req.body.selectedModel : "";
+
     const previousInteractionId =
+      !saveChat &&
       typeof req.body?.previousInteractionId === "string" &&
       req.body.previousInteractionId.trim()
         ? req.body.previousInteractionId.trim()
@@ -1928,11 +1917,7 @@ app.post("/ai/chat", async (req, res) => {
       typeof req.body?.contactName === "string"
         ? req.body.contactName.trim()
         : "";
-    const selectedModel =
-      typeof req.body?.selectedModel === "string"
-        ? req.body.selectedModel.trim()
-        : "";
-    const history = Array.isArray(req.body?.history)
+    let history = Array.isArray(req.body?.history)
       ? req.body.history
           .slice(-8)
           .filter(
@@ -1959,6 +1944,44 @@ app.post("/ai/chat", async (req, res) => {
         ? "Analyze this video and suggest creative edits, captions, and pacing improvements."
         : "Analyze this image clearly and helpfully.");
 
+    let recallNote = "";
+    let promptEmbedding = null;
+    if (saveChat) {
+      const context = await loadPromptContext({
+        userId: sessionData.user.id,
+        conversationId,
+        prompt: effectivePrompt,
+      });
+      if (!context) return res.status(404).json({ error: "This chat was deleted" });
+      history = context.history;
+      promptEmbedding = context.promptEmbedding;
+      recallNote = describeRecall(context.recalled);
+    }
+
+    const respond = async (payload) => {
+      if (!saveChat) return res.json(payload);
+      try {
+        const saved = await saveExchange({
+          userId: sessionData.user.id,
+          conversationId,
+          prompt: effectivePrompt,
+          promptEmbedding,
+          reply: payload.reply,
+          mode,
+          media: {
+            imageUrl: payload.generatedImageUrl ?? undefined,
+            videoUrl: payload.generatedVideoUrl ?? undefined,
+            svgMarkup: payload.svgMarkup ?? undefined,
+          },
+        });
+        return res.json({ ...payload, ...saved });
+      } catch (saveErr) {
+        // The answer is still useful even if it could not be stored.
+        console.error("Saving AI chat failed:", saveErr);
+        return res.json({ ...payload, conversationId, saveFailed: true });
+      }
+    };
+
     const wantsDiagram = shouldAttachMathOrVisualDiagram(effectivePrompt, mode);
     const systemInstruction = [
       TEXALO_AI_SYSTEM_PROMPTS[mode],
@@ -1967,6 +1990,7 @@ app.post("/ai/chat", async (req, res) => {
         : "",
       `The signed-in user's name is ${userName}.`,
       ...contextParts,
+      recallNote,
     ]
       .filter(Boolean)
       .join(" ");
@@ -1989,7 +2013,7 @@ app.post("/ai/chat", async (req, res) => {
       }
     }
 
-    // 1.5 Kie.ai Video Generation (selected video model, video_gen mode, or explicit video generation prompt)
+    // 1.5 Video generation
     const wantsGeneratedVideo =
       mode === "video_gen" ||
       (mode !== "study" &&
@@ -2000,60 +2024,42 @@ app.post("/ai/chat", async (req, res) => {
         ));
 
     if (wantsGeneratedVideo) {
-      if (!getKieApiKey()) {
-        return res.status(503).json({
-          error: "Video generation requires KIE_API_KEY configured on the backend server.",
-        });
-      }
       try {
-        const videoBufForKie = inputVideoUrl
-          ? await loadMediaBufferFromUrl(inputVideoUrl)
-          : null;
-        const kieVideo = await runKieMediaGeneration({
-          requestedModelId: selectedModel || undefined,
+        const video = await generateKieMedia({
           kind: "video",
+          modelId: selectedModel,
           prompt: effectivePrompt,
-          inputImageBase64: resolvedImageBase64 || undefined,
-          inputImageMime,
-          inputImageUrl: !resolvedImageBase64 ? inputImageUrl : undefined,
-          inputVideoBuffer: videoBufForKie,
-          inputVideoMime,
-          inputVideoUrl,
+          imageBase64: resolvedImageBase64 || undefined,
+          imageMime: inputImageMime,
         });
-
-        let finalVideoUrl = kieVideo.remoteUrl;
-        if (kieVideo.downloaded?.buffer?.length) {
-          const filename = `ai-vid-${Date.now()}-${kieVideo.fileSuffix}.${kieVideo.downloaded.ext || "mp4"}`;
+        let finalVideoUrl = video.url;
+        if (video.buffer?.length) {
           const stored = await storeUploadedMedia({
             req,
             userId: sessionData.user.id,
-            buffer: kieVideo.downloaded.buffer,
-            filename,
-            mimeType: kieVideo.downloaded.mimeType || "video/mp4",
+            buffer: video.buffer,
+            filename: `ai-vid-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.mp4`,
+            mimeType: video.mimeType,
           });
           finalVideoUrl = stored.url;
         }
-
-        return res.json({
-          reply: `Generated with ${kieVideo.modelLabel} for "${effectivePrompt}".`,
+        return respond({
+          reply: `Here is your video for "${effectivePrompt}".`,
           generatedVideoUrl: finalVideoUrl,
           interactionId: null,
-          engine: "kie",
-          modelId: kieVideo.modelId,
-          modelLabel: kieVideo.modelLabel,
+          engine: "texalo",
+          modelLabel: video.modelLabel,
         });
-      } catch (kieVidErr) {
-        console.warn("Kie video generation failed:", kieVidErr?.message || kieVidErr);
-        return res.status(502).json({
-          error:
-            kieVidErr instanceof Error && kieVidErr.message
-              ? kieVidErr.message
-              : "Video generation failed. Please try another video model.",
+      } catch (videoErr) {
+        console.warn("Video generation failed:", videoErr?.message || videoErr);
+        const known = videoErr instanceof MediaError;
+        return res.status(known ? videoErr.status : 502).json({
+          error: known ? videoErr.message : "The video could not be created. Please try again.",
         });
       }
     }
 
-    // 2. Kie.ai Image Generation (primary) + Gemini / Cloudflare Flux fallback
+    // 2. Image generation: the chosen KIE model, then the free tools as a backup
     const wantsGeneratedImage =
       mode === "image_gen" ||
       (!inputVideoUrl &&
@@ -2063,46 +2069,46 @@ app.post("/ai/chat", async (req, res) => {
         ));
 
     if (wantsGeneratedImage) {
-      let kieImageError = null;
-      if (getKieApiKey()) {
+      let backupNote = null;
+      if (isKieConfigured()) {
         try {
-          const kieImg = await runKieMediaGeneration({
-            requestedModelId: selectedModel || undefined,
+          const image = await generateKieMedia({
             kind: "image",
+            modelId: selectedModel,
             prompt: effectivePrompt,
-            inputImageBase64: resolvedImageBase64 || undefined,
-            inputImageMime,
-            inputImageUrl: !resolvedImageBase64 ? inputImageUrl : undefined,
+            imageBase64: resolvedImageBase64 || undefined,
+            imageMime: inputImageMime,
           });
-
-          let finalImageUrl = kieImg.remoteUrl;
-          if (kieImg.downloaded?.buffer?.length) {
-            const filename = `ai-img-${Date.now()}-${kieImg.fileSuffix}.${kieImg.downloaded.ext || "png"}`;
+          let finalImageUrl = image.url;
+          if (image.buffer?.length) {
+            const ext = { "image/png": "png", "image/webp": "webp" }[image.mimeType] || "jpg";
             const stored = await storeUploadedMedia({
               req,
               userId: sessionData.user.id,
-              buffer: kieImg.downloaded.buffer,
-              filename,
-              mimeType: kieImg.downloaded.mimeType || "image/png",
+              buffer: image.buffer,
+              filename: `ai-img-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${ext}`,
+              mimeType: image.mimeType,
             });
             finalImageUrl = stored.url;
           }
-
-          return res.json({
-            reply: `Generated with ${kieImg.modelLabel} for "${effectivePrompt}".`,
+          return respond({
+            reply: `Here is the image I created for "${effectivePrompt}".`,
             generatedImageUrl: finalImageUrl,
             interactionId: null,
-            engine: "kie",
-            modelId: kieImg.modelId,
-            modelLabel: kieImg.modelLabel,
+            engine: "texalo",
+            modelLabel: image.modelLabel,
           });
-        } catch (err) {
-          kieImageError = err instanceof Error ? err.message : String(err);
-          console.warn("Kie image generation fallback triggered:", kieImageError);
+        } catch (kieErr) {
+          console.warn("KIE image failed, using the free backup:", kieErr?.message || kieErr);
+          // A slow request has used up the app's waiting time already.
+          if (kieErr instanceof MediaError && [413, 504].includes(kieErr.status)) {
+            return res.status(kieErr.status).json({ error: kieErr.message });
+          }
+          backupNote = "The chosen image model was not available, so a free backup made this one.";
         }
       }
 
-      if (aiBetaClient) {
+      if (aiBetaClient && resolvedImageBase64) {
         for (const imgModel of [
           "gemini-nano-banana-2.1",
           "gemini-nano-banana-3",
@@ -2142,7 +2148,7 @@ app.post("/ai/chat", async (req, res) => {
                 filename,
                 mimeType: imgMime,
               });
-              return res.json({
+              return respond({
                 reply:
                   imgInteraction.output_text?.trim() ||
                   "Here is the generated image.",
@@ -2150,6 +2156,7 @@ app.post("/ai/chat", async (req, res) => {
                 interactionId: imgInteraction.id ?? null,
                 engine: "texalo",
                 modelLabel: "Texalo AI",
+                imageGenNote: backupNote,
               });
             }
           } catch (imgErr) {
@@ -2184,7 +2191,7 @@ app.post("/ai/chat", async (req, res) => {
         }
       }
 
-      const fluxImage = await generateCloudflareImage(imagePromptForFlux);
+      const fluxImage = await generateFreeImage(imagePromptForFlux);
       if (fluxImage) {
         const filename = `ai-img-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${fluxImage.ext}`;
         const stored = await storeUploadedMedia({
@@ -2194,16 +2201,19 @@ app.post("/ai/chat", async (req, res) => {
           filename,
           mimeType: fluxImage.mimeType,
         });
-        return res.json({
+        return respond({
           reply: `Here is the image I created for "${effectivePrompt}".`,
           generatedImageUrl: stored.url,
           interactionId: null,
           engine: "texalo",
           modelLabel: "Texalo AI",
+          imageGenNote: backupNote,
         });
       }
-      if (mode === "image_gen" && kieImageError) {
-        return res.status(502).json({ error: kieImageError });
+      if (mode === "image_gen") {
+        return res.status(502).json({
+          error: "The image could not be created right now. Please try again later.",
+        });
       }
     }
 
@@ -2264,7 +2274,7 @@ app.post("/ai/chat", async (req, res) => {
                   videoOutUrl = outVideo.uri;
                 }
                 if (videoOutUrl) {
-                  return res.json({
+                  return respond({
                     reply:
                       omniRes.output_text?.trim() ||
                       "Here is your edited video!",
@@ -2347,7 +2357,7 @@ app.post("/ai/chat", async (req, res) => {
 
           if (rawOut) {
             const { text, svgMarkup } = sanitizeExtractedSvg(rawOut);
-            return res.json({
+            return respond({
               reply: text,
               svgMarkup,
               interactionId: interaction.id ?? null,
@@ -2378,7 +2388,7 @@ app.post("/ai/chat", async (req, res) => {
 
     if (groqRes) {
       const { text, svgMarkup } = sanitizeExtractedSvg(groqRes.rawText);
-      return res.json({
+      return respond({
         reply: text,
         svgMarkup,
         interactionId: null,
